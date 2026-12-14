@@ -1,3 +1,4 @@
+import logging
 # routes/estatisticas.py
 
 from flask import Blueprint, jsonify, request
@@ -220,4 +221,5 @@ def get_stats_da_turma(turma_id):
         })
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

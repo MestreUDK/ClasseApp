@@ -1,3 +1,4 @@
+import logging
 # routes/alunos.py
 
 from flask import Blueprint, jsonify, request
@@ -26,7 +27,8 @@ def get_alunos():
             consulta = consulta.in_('id', itens)
         return jsonify(consulta.order('nome_completo', desc=False).execute().data or [])
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 # --- POST (Criar Aluno para VOCÊ) ---
 @alunos_bp.route('/alunos', methods=['POST'])
@@ -61,7 +63,8 @@ def create_aluno():
         # Idealmente, a constraint no banco deveria ser (matricula, user_id), mas vamos manter simples.
         if 'violates unique constraint' in str(e):
              return jsonify({"error": "Esta matrícula já está cadastrada."}), 409
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 # --- GET (Buscar UM aluno SEU) ---
 @alunos_bp.route('/alunos/<uuid:aluno_id>', methods=['GET'])
@@ -83,7 +86,8 @@ def get_aluno_by_id(aluno_id):
 
         return jsonify(registros[0])
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 # --- PUT (Atualizar UM aluno SEU) ---
 @alunos_bp.route('/alunos/<uuid:aluno_id>', methods=['PUT'])
@@ -129,7 +133,8 @@ def update_aluno(aluno_id):
     except Exception as e:
         if 'violates unique constraint' in str(e):
              return jsonify({"error": "Esta matrícula já está cadastrada."}), 409
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 # --- DELETE (Excluir UM aluno SEU) ---
 @alunos_bp.route('/alunos/<uuid:aluno_id>', methods=['DELETE'])
@@ -148,4 +153,5 @@ def delete_aluno(aluno_id):
         return jsonify({"message": "Aluno excluído com sucesso."}), 200
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

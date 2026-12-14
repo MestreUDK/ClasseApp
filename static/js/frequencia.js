@@ -203,16 +203,19 @@ async function carregarChamada() {
             li.className = 'aluno-item';
 
             li.innerHTML = `
-                <span class="aluno-nome">${aluno.nome_completo}</span>
+                <span class="aluno-nome"></span>
                 <div class="botoes-frequencia">
                     <button 
                         class="presente ${estaPresente ? 'active' : ''}" 
-                        onclick="marcarPresenca(this, '${aluno.id}', true)">P</button>
+                        type="button">P</button>
                     <button 
                         class="ausente ${!estaPresente ? 'active' : ''}" 
-                        onclick="marcarPresenca(this, '${aluno.id}', false)">F</button>
+                        type="button">F</button>
                 </div>
             `;
+            li.querySelector('.aluno-nome').textContent = aluno.nome_completo;
+            li.querySelector('.presente').addEventListener('click', e => marcarPresenca(e.currentTarget, aluno.id, true));
+            li.querySelector('.ausente').addEventListener('click', e => marcarPresenca(e.currentTarget, aluno.id, false));
             els.listaChamada.appendChild(li);
         });
 

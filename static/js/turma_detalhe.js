@@ -90,9 +90,11 @@ async function carregarAlunosVinculados() {
             const li = document.createElement('li');
             li.className = 'aluno-vinculado-item';
             li.innerHTML = `
-                <span>${aluno.nome_completo}</span>
-                <button class="remover" onclick="handleRemover('${item.id}', '${aluno.id}')">Remover</button>
+                <span></span>
+                <button class="remover" type="button">Remover</button>
             `;
+            li.querySelector('span').textContent = aluno.nome_completo;
+            li.querySelector('button').addEventListener('click', () => handleRemover(item.id, aluno.id));
             els.listaVinculados.appendChild(li);
         });
     } catch (err) {
@@ -130,16 +132,19 @@ function renderizarBusca() {
 
         let infoExtra = '';
         if (aluno.matricula) {
-            infoExtra = `<br><small style="color: #666;">Mat: ${aluno.matricula}</small>`;
+            infoExtra = `<br><small style="color: #666;"></small>`;
         }
 
         div.innerHTML = `
             <span>
-                <strong>${aluno.nome_completo}</strong>
+                <strong></strong>
                 ${infoExtra}
             </span>
-            <button onclick="handleVincular('${aluno.id}')">Vincular</button>
+            <button type="button">Vincular</button>
         `;
+        div.querySelector('strong').textContent = aluno.nome_completo;
+        if (aluno.matricula) div.querySelector('small').textContent = `Mat: ${aluno.matricula}`;
+        div.querySelector('button').addEventListener('click', () => handleVincular(aluno.id));
         els.listaBusca.appendChild(div);
     });
 }

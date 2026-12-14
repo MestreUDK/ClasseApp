@@ -26,6 +26,7 @@ from routes.notas import notas_bp
 from models import User
 from utils import ErroSessaoSupabase, cliente_supabase_requisicao, liberar_clientes_supabase
 from modules.diagnostico_recursos import instalar_diagnostico
+from modules.seguranca_http import instalar_csrf
 
 app = Flask(__name__)
 app.teardown_request(liberar_clientes_supabase)
@@ -34,7 +35,7 @@ instalar_diagnostico(app)
 # ==========================================
 # --- NOVO: CONFIGURAÇÃO DE VERSÃO ---
 # ==========================================
-app.config['VERSION'] = '2.2.31'
+app.config['VERSION'] = '2.2.32'
 
 # Context Processor para injetar a variável em todos os templates HTML
 @app.context_processor
@@ -71,6 +72,7 @@ login_manager.init_app(app)
 login_manager.login_view = 'auth_bp.login' 
 login_manager.login_message = 'Faça login para acessar esta página.'
 login_manager.login_message_category = 'info'
+instalar_csrf(app)
 
 
 @login_manager.unauthorized_handler
@@ -94,6 +96,8 @@ def proteger_respostas(response):
     """
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('Referrer-Policy', 'no-referrer')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    response.headers.setdefault('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
     if request.path.startswith('/api/') or request.path in (
         '/login', '/register', '/logout', '/perfil',
         '/esqueci-senha', '/redefinir-senha',

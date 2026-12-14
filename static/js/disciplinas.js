@@ -67,7 +67,7 @@ function renderizarDisciplinas(disciplinas) {
     }
 
     disciplinas.forEach(disciplina => {
-        const cor = disciplina.cor || '#007bff';
+        const cor = /^#[0-9a-f]{6}$/i.test(disciplina.cor || '') ? disciplina.cor : '#007bff';
 
         const div = document.createElement('div');
         div.className = 'disciplina-card';
@@ -93,20 +93,22 @@ function renderizarDisciplinas(disciplinas) {
             <div class="disciplina-acoes">
                 <button 
                     class="btn-editar-disciplina" 
-                    onclick='prepararEdicaoDisciplina(${JSON.stringify(disciplina)})'
+                    type="button"
                 >
                     Editar
                 </button>
 
                 <button 
                     class="btn-excluir-disciplina" 
-                    onclick="excluirDisciplina('${disciplina.id}')"
+                    type="button"
                 >
                     Excluir
                 </button>
             </div>
         `;
 
+        div.querySelector('.btn-editar-disciplina').addEventListener('click', () => prepararEdicaoDisciplina(disciplina));
+        div.querySelector('.btn-excluir-disciplina').addEventListener('click', () => excluirDisciplina(disciplina.id));
         els.lista.appendChild(div);
     });
 }

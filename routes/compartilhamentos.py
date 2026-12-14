@@ -1,3 +1,4 @@
+import logging
 # routes/compartilhamentos.py
 
 from datetime import datetime
@@ -175,7 +176,8 @@ def criar_compartilhamento_turma(turma_id):
         }), 201
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos", methods=["GET"])
@@ -201,7 +203,8 @@ def listar_compartilhamentos():
         return jsonify(compartilhamentos_com_stats)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/<uuid:comp_id>", methods=["PUT"])
@@ -237,7 +240,8 @@ def editar_compartilhamento(comp_id):
         })
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/<uuid:comp_id>/reativar", methods=["POST"])
@@ -277,7 +281,8 @@ def reativar_compartilhamento(comp_id):
     except ValueError:
         return jsonify({"error": "Formato de data inválido."}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/<uuid:comp_id>/desativar", methods=["POST"])
@@ -296,7 +301,8 @@ def desativar_compartilhamento(comp_id):
         return jsonify({"message": "Compartilhamento desativado."})
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/<uuid:comp_id>", methods=["DELETE"])
@@ -335,7 +341,8 @@ def excluir_compartilhamento_definitivamente(comp_id):
 
         return jsonify({"message": "Compartilhamento e histórico excluídos definitivamente."})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/codigo/<codigo>", methods=["GET"])
@@ -382,7 +389,8 @@ def visualizar_compartilhamento(codigo):
         return jsonify(resposta)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/codigo/<codigo>/copiar", methods=["POST"])
@@ -451,7 +459,8 @@ def copiar_compartilhamento_para_minha_conta(codigo):
         }), 201
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @compartilhamentos_bp.route("/compartilhamentos/<uuid:comp_id>/copias", methods=["GET"])
@@ -471,4 +480,5 @@ def listar_copias_compartilhamento(comp_id):
         return jsonify(copias_enriquecidas)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.31` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.32` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -196,3 +196,10 @@ para esta versão. Mantenha a RAM em 1024 MB até validar em produção.
 ### Download seletivo (v2.2.31)
 
 Na Central de Sincronização, carregue a lista, filtre os anos e a situação, marque as turmas desejadas e baixe a seleção. A frequência é coletada pelo ano letivo de cada turma (2000–2100), em páginas de até 500 registros. A opção de dados gerais inclui todos os alunos e o diário sem turma. O comparador consulta o recorte original; turmas novas ou não selecionadas exigem novo download para integrar a cópia. A sincronização de pendências continua abrangendo toda a conta, independentemente da seleção. Não há nova migração SQL.
+
+### Segurança HTTP (v2.2.32)
+
+- Operações de escrita e formulários exigem um token CSRF vinculado à sessão. Abas abertas antes do deploy precisam ser recarregadas. O logout usa POST.
+- O Service Worker não grava respostas `private` ou `no-store`; as cópias offline criptografadas continuam independentes do cache HTTP.
+- Configure `APP_PUBLIC_URL` com a URL HTTPS de produção e use apenas a chave anon/publicável do Supabase. A proteção RLS e as permissões de RPC precisam ser verificadas no banco real.
+- O log de acesso do Gunicorn omite a query string e os caminhos com códigos de compartilhamento; logs externos da hospedagem podem ter regras próprias.

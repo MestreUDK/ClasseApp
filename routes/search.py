@@ -1,3 +1,4 @@
+import logging
 # routes/search.py
 
 from flask import Blueprint, jsonify, request
@@ -11,7 +12,7 @@ search_bp = Blueprint('search_bp', __name__)
 def global_search():
     try:
         query = request.args.get('q')
-        if not query or len(query) < 2:
+        if not query or not 2 <= len(query) <= 200:
             return jsonify({"error": "Busca inválida."}), 400
 
         # 1. Busca ALUNOS (Passando o ID do usuário)
@@ -23,18 +24,23 @@ def global_search():
             }
         ).execute()
 
-        # 2. Busca TURMAS (Filtrando pelo ID)
-        data_turmas, count_turmas = supabase.table('turmas') \
-            .select('id, nome, descricao, ano_letivo, arquivada') \
-            .eq('user_id', current_user.id) \
-            .or_(f'nome.ilike.%{query}%,descricao.ilike.%{query}%') \
-            .limit(10) \
-            .execute()
+        # Busca por dois filtros escalares; não interpolar texto do usuário na
+        # gramática de filtros OR do PostgREST. Cada consulta mantém o dono.
+        turmas = {}
+        for campo in ('nome', 'descricao'):
+            resposta = (supabase.table('turmas')
+                        .select('id, nome, descricao, ano_letivo, arquivada')
+                        .eq('user_id', current_user.id)
+                        .ilike(campo, f'%{query}%')
+                        .order('id').limit(10).execute())
+            for turma in resposta.data or []:
+                turmas[turma['id']] = turma
 
         return jsonify({
             "alunos": data_alunos[1],
-            "turmas": data_turmas[1]
+            "turmas": list(turmas.values())[:10]
         })
         
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

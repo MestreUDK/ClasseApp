@@ -21,6 +21,7 @@
 
         <form method="POST" autocomplete="off"
               style="background:none;padding:0;box-shadow:none;border:none;display:grid;gap:10px;max-width:440px;">
+            <input type="hidden" name="_classeapp_csrf" value="{{ classeapp_csrf() }}">
             <input type="hidden" name="csrf_token" value="{{ perfil_csrf_token }}">
             <label for="senha_atual">Senha atual</label>
             <input type="password" id="senha_atual" name="senha_atual"
@@ -42,6 +43,9 @@
         <h3 style="color: #dc3545;">Zona de Perigo</h3>
         <p style="color: var(--text-sec);">Deseja sair da sua conta?</p>
 
-        <a href="/logout" class="btn-logout">Sair do Sistema (Logout)</a>
+        <form id="form-logout" method="POST" action="{{ url_for('auth_bp.logout') }}" style="background:none;padding:0;box-shadow:none;border:none;">
+            <input type="hidden" name="_classeapp_csrf" value="{{ classeapp_csrf() }}">
+            <button type="submit" class="btn-logout">Sair do Sistema (Logout)</button>
+        </form>
 </div>
 {% endblock %}

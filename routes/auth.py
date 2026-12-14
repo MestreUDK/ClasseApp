@@ -16,6 +16,7 @@ from utils import (
     SUPABASE_KEY, SUPABASE_URL,
 )
 from models import User
+from modules.seguranca_http import token_csrf
 
 auth_bp = Blueprint('auth_bp', __name__)
 
@@ -35,6 +36,7 @@ def login():
                 session.clear()
                 user = User(id=response.user.id, email=response.user.email)
                 login_user(user)
+                token_csrf()
                 session['user_email'] = response.user.email
                 session['supabase_access_token'] = response.session.access_token
                 session['supabase_refresh_token'] = response.session.refresh_token
@@ -64,7 +66,7 @@ def register():
 
     return render_template('register.html')
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
     try:
@@ -137,7 +139,9 @@ def reset_password():
     if not request.is_json:
         return jsonify({'error': 'Envie os dados em JSON.'}), 415
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Formato de solicitação inválido.'}), 400
     token_hash = data.get('token_hash')
     token = data.get('access_token')
     password = data.get('password')

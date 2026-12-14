@@ -173,7 +173,7 @@ def exportar_frequencia_dia_excel(turma_id):
     except Exception as e:
         return jsonify({
             "error": "Erro ao gerar frequência do dia.",
-            "details": str(e)
+            "details": "Falha interna na exportação."
         }), 500
 
 
@@ -276,7 +276,7 @@ def exportar_frequencia_geral_excel(turma_id):
     except Exception as e:
         return jsonify({
             "error": "Erro ao gerar relatório geral.",
-            "details": str(e)
+            "details": "Falha interna na exportação."
         }), 500
 
 
@@ -496,7 +496,7 @@ def exportar_notas_excel(turma_id):
     except Exception as exc:
         return jsonify({
             'error': 'Erro ao gerar boletim de notas.',
-            'details': str(exc),
+            'details': 'Falha interna na exportação.',
         }), 500
 
 
@@ -586,5 +586,5 @@ def exportar_diario_excel():
     except Exception as e:
         return jsonify({
             "error": "Erro ao gerar relatório do diário.",
-            "details": str(e)
+            "details": "Falha interna na exportação."
         }), 500

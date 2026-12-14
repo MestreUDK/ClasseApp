@@ -1,3 +1,4 @@
+import logging
 # routes/turmas.py
 
 from flask import Blueprint, jsonify, request
@@ -58,7 +59,8 @@ def get_turmas():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas', methods=['POST'])
@@ -88,7 +90,8 @@ def create_turma():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/<uuid:turma_id>', methods=['GET'])
@@ -111,7 +114,8 @@ def get_turma_detalhe(turma_id):
         return jsonify(registros[0])
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/<uuid:turma_id>', methods=['PUT'])
@@ -151,7 +155,8 @@ def update_turma(turma_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/<uuid:turma_id>/arquivamento', methods=['PATCH'])
@@ -214,7 +219,8 @@ def delete_turma(turma_id):
         return jsonify({"message": "Turma excluída com sucesso."}), 200
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/<uuid:turma_id>/alunos_vinculados', methods=['GET'])
@@ -232,7 +238,8 @@ def get_alunos_da_turma(turma_id):
         return jsonify(data[1])
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/vincular_aluno', methods=['POST'])
@@ -264,7 +271,8 @@ def vincular_aluno_turma():
         if 'violates unique constraint' in str(e):
             return jsonify({"error": "Este aluno já está nesta turma."}), 409
 
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @turmas_bp.route('/turmas/remover_aluno/<uuid:vinculo_id>', methods=['DELETE'])

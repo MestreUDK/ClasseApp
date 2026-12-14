@@ -1,3 +1,4 @@
+import logging
 # routes/disciplinas.py
 
 from flask import Blueprint, jsonify, request
@@ -20,7 +21,8 @@ def get_disciplinas():
         return jsonify(res[1])
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @disciplinas_bp.route("/disciplinas", methods=["POST"])
@@ -42,7 +44,8 @@ def create_disciplina():
         return jsonify(res[1][0]), 201
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @disciplinas_bp.route("/disciplinas/<uuid:disciplina_id>", methods=["PUT"])
@@ -68,7 +71,8 @@ def update_disciplina(disciplina_id):
         return jsonify(res[1][0])
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @disciplinas_bp.route("/disciplinas/<uuid:disciplina_id>", methods=["DELETE"])
@@ -87,4 +91,5 @@ def delete_disciplina(disciplina_id):
         return jsonify({"message": "Disciplina excluída com sucesso."})
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

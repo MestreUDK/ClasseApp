@@ -1,3 +1,4 @@
+import logging
 # routes/frequencia.py
 
 from flask import Blueprint, jsonify, request
@@ -32,7 +33,8 @@ def get_frequencia():
 
         return jsonify(data[1])
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 @frequencia_bp.route('/frequencia', methods=['POST'])
 @login_required
@@ -57,7 +59,8 @@ def set_frequencia():
             {'presente': dados['presente']}, dados.get('revision'))
         return jsonify(resultado), status
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 @frequencia_bp.route('/turma/<uuid:turma_id>/datas_chamada', methods=['GET'])
 @login_required
@@ -69,7 +72,8 @@ def get_datas_chamada(turma_id):
         data, count = supabase.rpc('get_datas_unicas', {'p_turma_id': str(turma_id)}).execute()
         return jsonify(data[1])
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 # ==========================================
 # --- NOVO: APAGAR FREQUÊNCIA DO DIA ---
@@ -94,7 +98,8 @@ def delete_frequencia_dia():
 
         return jsonify({"message": "Frequência apagada com sucesso."}), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 @frequencia_bp.route('/turma/<uuid:turma_id>/frequencias_ano', methods=['GET'])
 @login_required

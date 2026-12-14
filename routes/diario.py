@@ -1,3 +1,4 @@
+import logging
 # routes/diario.py
 
 from flask import Blueprint, jsonify, request
@@ -32,7 +33,8 @@ def get_notas():
             consulta = consulta.is_('turma_id', 'null')
         return jsonify(consulta.order('created_at', desc=True).execute().data or [])
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 def _vinculos_validos(turma_id, aluno_id):
     """Confirma que os vínculos pertencem à conta autenticada."""

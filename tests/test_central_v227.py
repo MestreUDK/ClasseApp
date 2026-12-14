@@ -22,6 +22,7 @@ def test_telas_separadas_e_controles_presentes():
     env.globals['url_for'] = lambda _, filename='', **kw: '/static/'+filename
     env.globals['current_user'] = SimpleNamespace(id='usr-abc',is_authenticated=True)
     env.globals['get_flashed_messages'] = lambda **kw: []
+    env.globals['classeapp_csrf'] = lambda: 'csrf-global-teste'
     for nome in ('perfil','configuracoes','notificacoes','sincronizacao'):
             html=env.get_template(nome+'.html').render(app_version='2.2.27',current_year=2026,
                 email='alguem@example.org',notification_user_id='usr-abc',perfil_csrf_token='csrf')

@@ -1,6 +1,6 @@
 // Cache exclusivamente para recursos públicos estáticos e tela genérica offline.
 // Respostas autenticadas e endpoints /api nunca são persistidos pelo Service Worker.
-const CACHE_NAME = 'classeapp-static-v2-2-31';
+const CACHE_NAME = 'classeapp-static-v2-2-32';
 const OFFLINE_PAGE = '/offline';
 const CORE_FILES = [
     OFFLINE_PAGE,
@@ -57,7 +57,7 @@ self.addEventListener('fetch', event => {
         event.respondWith(fetch(request).then(response => {
             if (response.ok && response.type === 'basic' &&
                 !response.headers.has('Set-Cookie') &&
-                !response.headers.get('Cache-Control')?.includes('private')) {
+                !/(?:private|no-store)/i.test(response.headers.get('Cache-Control') || '')) {
                 const copy = response.clone();
                 event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
             }

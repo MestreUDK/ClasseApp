@@ -80,14 +80,14 @@ function renderizarAlunos(alunos) {
         
         // 1. Matrícula
         let matriculaHTML = aluno.matricula 
-            ? `<p style="margin-bottom: 0; color: #555;">Matrícula: ${aluno.matricula}</p>` 
+            ? `<p style="margin-bottom: 0; color: #555;">Matrícula: ${escaparBusca(aluno.matricula)}</p>` 
             : '';
 
         // 2. Turmas (Links)
         let turmasHTML = '';
         if (aluno.turmas_json && aluno.turmas_json.length > 0) {
             const linksTurmas = aluno.turmas_json.map(t => 
-                `<a href="/turma/${t.id}" style="color: #17a2b8; text-decoration: none; font-weight: bold;">${t.nome}</a>`
+                `<a href="/turma/${encodeURIComponent(t.id)}" style="color: #17a2b8; text-decoration: none; font-weight: bold;">${escaparBusca(t.nome)}</a>`
             );
             
             turmasHTML = `<p style="font-size: 0.9em; color: #666; margin-top: 5px;">
@@ -100,8 +100,8 @@ function renderizarAlunos(alunos) {
         }
 
         item.innerHTML = `
-            <a href="/aluno/editar/${aluno.id}">
-                <h3>${aluno.nome_completo}</h3>
+            <a href="/aluno/editar/${encodeURIComponent(aluno.id)}">
+                <h3>${escaparBusca(aluno.nome_completo)}</h3>
             </a>
             ${matriculaHTML}
             ${turmasHTML}
@@ -133,7 +133,7 @@ function renderizarTurmas(turmas) {
             : '';
 
         item.innerHTML = `
-            <a href="/turma/${turma.id}">
+            <a href="/turma/${encodeURIComponent(turma.id)}">
                 <h3>${escaparBusca(turma.nome)} — ${escaparBusca(turma.ano_letivo)}${turma.arquivada ? ' (arquivada)' : ''}</h3>
             </a>
             ${descricaoHTML}

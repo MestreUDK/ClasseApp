@@ -21,6 +21,7 @@
         {% endwith %}
 
         <form method="POST">
+            <input type="hidden" name="_classeapp_csrf" value="{{ classeapp_csrf() }}">
             <label for="auth-email">Email:</label>
             <input id="auth-email" type="email" name="email" autocomplete="email" required>
             <label for="auth-password">Senha:</label>

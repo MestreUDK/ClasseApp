@@ -1,6 +1,6 @@
 # modules/compartilhamentos/helpers.py
 
-import random
+import secrets
 import string
 from datetime import datetime, timezone
 
@@ -11,7 +11,7 @@ def gerar_codigo_compartilhamento(tamanho=8):
     caracteres = string.ascii_uppercase + string.digits
 
     while True:
-        codigo = "".join(random.choice(caracteres) for _ in range(tamanho))
+        codigo = "".join(secrets.choice(caracteres) for _ in range(tamanho))
 
         res, _ = supabase.table("compartilhamentos") \
             .select("id") \
@@ -48,18 +48,20 @@ def compartilhamento_expirado(compartilhamento):
         return data_expiracao < datetime.now(timezone.utc)
 
     except Exception:
-        return False
+        return True
 
 
 def buscar_compartilhamento_por_codigo(codigo):
+    if not isinstance(codigo, str) or not (1 <= len(codigo) <= 64) or not codigo.isascii() or not codigo.isalnum():
+        return None
     res, _ = supabase.table("compartilhamentos") \
         .select("*") \
         .eq("codigo", codigo.upper()) \
         .eq("ativo", True) \
-        .single() \
+        .limit(1) \
         .execute()
 
-    compartilhamento = res[1]
+    compartilhamento = res[1][0] if res[1] else None
 
     if not compartilhamento:
         return None

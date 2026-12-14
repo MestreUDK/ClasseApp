@@ -1,3 +1,4 @@
+import logging
 # routes/notas.py
 
 from flask import Blueprint, jsonify, request
@@ -99,7 +100,8 @@ def get_avaliacoes(turma_id):
         return jsonify(avaliacoes)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @notas_bp.route('/avaliacoes', methods=['POST'])
@@ -202,7 +204,8 @@ def create_avaliacao():
         return jsonify(criados[0]), 201
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @notas_bp.route('/avaliacoes/<uuid:avaliacao_id>', methods=['PUT'])
@@ -316,7 +319,8 @@ def delete_avaliacao(avaliacao_id):
         return jsonify({"message": "Avaliação excluída."}), 200
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @notas_bp.route('/avaliacoes/<uuid:avaliacao_id>/exclusao-offline', methods=['DELETE'])
@@ -511,7 +515,8 @@ def get_notas_avaliacao(avaliacao_id):
         })
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500
 
 
 @notas_bp.route('/turma/<uuid:turma_id>/rendimento', methods=['GET'])
@@ -628,4 +633,5 @@ def set_nota():
             valores, dados.get('revision'))
         return jsonify(resultado), status
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logging.getLogger('classeapp').warning('operation_failed route=%s type=%s', request.endpoint, type(e).__name__)
+        return jsonify({"error": "Não foi possível concluir a operação. Tente novamente."}), 500

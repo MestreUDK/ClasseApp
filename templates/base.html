@@ -2,6 +2,8 @@
 <html lang="pt-br" data-appearance-user="{{ current_user.id if current_user.is_authenticated else 'visitante' }}">
 <head>
     <meta charset="UTF-8">
+    <meta name="classeapp-csrf" content="{{ classeapp_csrf() }}">
+    <script src="{{ url_for('static', filename='js/csrf.js', v=app_version) }}"></script>
 
     <meta 
         name="viewport" 
@@ -28,8 +30,8 @@
             sessionStorage.setItem('classeapp:offline:conta-aba', conta);
         }
     } catch (_) { /* Armazenamento indisponível: o hub exibirá instruções. */ }
-    document.addEventListener('click', event => {
-        if (event.target.closest('a[href="/logout"]')) {
+    document.addEventListener('submit', event => {
+        if (event.target.matches('#form-logout')) {
             try {
                 sessionStorage.removeItem('classeapp:offline:conta-aba');
                 sessionStorage.removeItem('classeapp:cofre:temporario:v1');
