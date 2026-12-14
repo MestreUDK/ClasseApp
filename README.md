@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.28.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.29` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -107,7 +107,7 @@ python app.py
 Abra `http://localhost:8080` (porta padrão do `app.py`). Para testar com servidor WSGI, execute:
 
 ```bash
-gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 --timeout 60 app:app
+gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 --timeout 60 --max-requests 300 --max-requests-jitter 50 --graceful-timeout 30 app:app
 ```
 
 > No Windows, use o Flask para testes locais; o Gunicorn é indicado para hospedagem Linux. Nunca publique os segredos no código-fonte. Evite usar uma chave Supabase `service_role` para o fluxo normal de usuários; mantenha RLS ativada e testada no projeto Supabase.
@@ -169,3 +169,18 @@ ClasseApp-main/
 ## 📄 Licença
 
 Distribuído sob a licença **MIT**. Consulte [`LICENSE`](LICENSE). Autor original: **MestreUDK**.
+
+### Diagnóstico de recursos (v2.2.29)
+
+O servidor encerra os transportes HTTP do Supabase ao final de cada requisição,
+inclusive em falhas, sem revogar a sessão. A renovação de tokens ocorre sob demanda.
+O download e a comparação consultam a frequência anual em páginas de até 500
+registros e executam uma consulta de coleta por vez. O download pode ser cancelado
+antes da gravação, preservando a cópia anterior. O Gunicorn recicla o worker após
+300–350 requisições como proteção adicional, não como prova de correção de vazamento.
+
+Nos logs, procure `classeapp_perf` (tempo, status, RSS do processo, threads e
+memória do cgroup quando disponível), `auth_session_failed` e os eventos de
+reciclagem do Gunicorn. Compare o mesmo PID antes e depois de downloads repetidos.
+A coleta não registra conteúdo de requisições nem credenciais. Não há migração SQL
+para esta versão. Mantenha a RAM em 1024 MB até validar em produção.

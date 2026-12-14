@@ -46,17 +46,21 @@ class IsolamentoSupabase(unittest.TestCase):
         cls.dotenv_mod = types.ModuleType('dotenv')
         cls.dotenv_mod.load_dotenv = lambda: None
 
-        def factory(*_args):
+        def factory(*_args, **kwargs):
             cliente = ClienteFalso(str(len(cls.clientes)))
+            cliente.options = kwargs.get("options")
             cls.clientes.append(cliente)
             return cliente
 
         cls.supabase_mod.create_client = factory
+        options_mod = types.ModuleType('supabase.lib.client_options')
+        options_mod.SyncClientOptions = types.SimpleNamespace
         cls.originais = {name: sys.modules.get(name)
-                         for name in ('flask', 'supabase', 'dotenv')}
+                         for name in ('flask', 'supabase', 'dotenv', 'supabase.lib.client_options')}
         sys.modules['flask'] = cls.flask
         sys.modules['supabase'] = cls.supabase_mod
         sys.modules['dotenv'] = cls.dotenv_mod
+        sys.modules['supabase.lib.client_options'] = options_mod
         modulo = 'utils_test_sessoes'
         spec = importlib.util.spec_from_file_location(
             modulo, Path(__file__).resolve().parents[1] / 'utils.py'
@@ -77,6 +81,9 @@ class IsolamentoSupabase(unittest.TestCase):
         self.flask.session.clear()
         # Na aplicação real, g e session são LocalProxy por requisição.
 
+    def tearDown(self):
+        self.utils.liberar_clientes_supabase()
+
     def autenticar(self, user_id):
         self.flask.session.update({
             '_user_id': user_id,
@@ -92,6 +99,7 @@ class IsolamentoSupabase(unittest.TestCase):
         self.assertEqual(self.flask.session['supabase_refresh_token'],
                          'professor-a:refresh:renovado')
 
+        self.utils.liberar_clientes_supabase()
         self.flask.g.__dict__.clear()
         self.flask.session.clear()
         self.autenticar('professor-b')
@@ -125,6 +133,7 @@ class IsolamentoSupabase(unittest.TestCase):
         with self.assertRaises(self.utils.ErroSessaoSupabase) as ctx:
             self.utils.cliente_supabase_requisicao()
         self.assertTrue(ctx.exception.invalida)
+        self.utils.liberar_clientes_supabase()
         self.flask.g.__dict__.clear()
         self.flask.session['supabase_access_token'] = 'token-erro-rede'
         with self.assertRaises(self.utils.ErroSessaoSupabase) as ctx:
@@ -138,6 +147,37 @@ class IsolamentoSupabase(unittest.TestCase):
         self.assertIsNot(cliente_usuario, cliente_isolado)
         self.assertEqual(cliente_isolado.chamadas, [])
 
+    def test_transportes_encerrados_sem_revogar_sessao(self):
+        self.autenticar('professor-a')
+        a = self.utils.cliente_supabase_requisicao()
+        b = self.utils.novo_cliente_supabase()
+        for cliente in (a,b):
+            self.assertFalse(cliente.options.auto_refresh_token)
+            self.assertFalse(cliente.options.persist_session)
+            self.assertFalse(cliente.options.httpx_client.is_closed)
+        self.assertIsNot(a.options.httpx_client,b.options.httpx_client)
+        self.utils.liberar_clientes_supabase()
+        self.assertTrue(a.options.httpx_client.is_closed)
+        self.assertTrue(b.options.httpx_client.is_closed)
+        self.assertIn('supabase_refresh_token', self.flask.session)
+        self.utils.liberar_clientes_supabase()
+
+    def test_falha_de_auth_tambem_libera_transporte(self):
+        self.autenticar('professor-a')
+        self.flask.session['supabase_access_token'] = 'token-erro-rede'
+        with self.assertRaises(self.utils.ErroSessaoSupabase):
+            self.utils.cliente_supabase_requisicao()
+        transporte = self.clientes[-1].options.httpx_client
+        self.utils.liberar_clientes_supabase()
+        self.assertTrue(transporte.is_closed)
+
+    def test_ciclos_repetidos_nao_acumulam_transportes(self):
+        for _ in range(30):
+            self.autenticar('professor-a')
+            cliente = self.utils.cliente_supabase_requisicao()
+            self.utils.liberar_clientes_supabase()
+            self.assertTrue(cliente.options.httpx_client.is_closed)
+            self.assertEqual(self.flask.g._classeapp_transportes, [])
 
 if __name__ == '__main__':
     unittest.main()

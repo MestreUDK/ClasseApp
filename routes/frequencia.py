@@ -117,6 +117,17 @@ def get_frequencias_ano(turma_id):
                     .lte('data', f'{ano}-12-31')
                     .order('data', desc=False)
                     .order('aluno_id', desc=False))
+        # Novo formato paginado: mantém o endpoint legado para clientes antigos.
+        if 'offset' in request.args or 'limite' in request.args:
+            offset = int(request.args.get('offset', '0'))
+            limite = int(request.args.get('limite', '500'))
+            if not 0 <= offset <= 100000 or not 1 <= limite <= 500:
+                return jsonify({'error': 'Paginação inválida.'}), 400
+            parte = consulta.range(offset, offset + limite).execute().data or []
+            if len(parte) > limite and offset + limite >= 100000:
+                return jsonify({'error': 'Número de chamadas excedeu o limite de exportação.'}), 413
+            return jsonify({'registros': parte[:limite],
+                            'proximo_offset': offset + limite if len(parte) > limite else None})
         registros = []
         pagina = 1000
         for inicio in range(0, 100001, pagina):

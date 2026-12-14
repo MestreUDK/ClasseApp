@@ -55,5 +55,5 @@ assert.equal(r.linhas[0].situacao,'EM ANDAMENTO');
 const xlsx=reports.gerarXlsx(reports.montarRelatorio(reports.montarDados(snapshot),'turma-1'));
 assert.equal(Buffer.from(xlsx.subarray(0,4)).toString('hex'),'504b0304');
 assert.ok(xlsx.byteLength>5000);
-fs.writeFileSync('/mnt/data/classeapp_221_work/teste_mapa_offline.xlsx',xlsx);
+// O teste verifica o XLSX em memória, sem depender de um diretório local.
 console.log('OK: 17 cenários de cálculo e exportação offline. XLSX',xlsx.length,'bytes');

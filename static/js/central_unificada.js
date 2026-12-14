@@ -1,5 +1,5 @@
 /* Central integrada: comparação de todas as áreas e checkpoints locais.
- * Consultas explícitas, limitadas a 2 requisições paralelas, sem envio automático.
+ * Consultas explícitas, executadas sequencialmente, sem envio automático.
  */
 (() => {
     'use strict';
@@ -63,27 +63,16 @@
         for(const [id,item] of remoto)if(!local.has(id))somenteNuvem.push(item);
         return {somenteLocal,somenteNuvem,diferentes};
     }
-    async function consultar(url) {
-        const controller=new AbortController();
-        const timer=setTimeout(()=>controller.abort(),25000);
-        try {
-            const resp=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:controller.signal});
-            if(!resp.ok) throw new Error(`${url.split('?')[0]} retornou HTTP ${resp.status}`);
-            return resp.json();
-        } finally {clearTimeout(timer);}
-    }
-    // Máximo de duas consultas simultâneas ao Flask/Supabase.
+    const consultar = url => window.ClasseColeta.consultar(url);
+    // Uma consulta de coleta por vez, sem pressionar os threads do servidor.
     async function coletarEmLotes(registros,fn) {
         const saida=[];
-        for(let i=0;i<registros.length;i+=2){
-            const lote=await Promise.all(registros.slice(i,i+2).map(fn));
-            lote.forEach(x=>saida.push(x));
-        }
+        for (const registro of registros) saida.push(await fn(registro));
         return saida;
     }
     async function nuvem(copia) {
-        const [turmas,alunos]=await Promise.all([
-            consultar('/api/turmas'),consultar('/api/alunos')]);
+        const turmas=await consultar('/api/turmas');
+        const alunos=await consultar('/api/alunos');
         const diario=await consultar('/api/diario');
         if(![turmas,alunos,diario].every(Array.isArray))throw new Error('A API retornou dados inválidos.');
         if(turmas.length > 150 || alunos.length > 2000 || diario.length > 2000)
@@ -108,13 +97,14 @@
         const ano=Number(copia.ano_letivo);
         if(!Number.isInteger(ano)||ano<2000||ano>2100)
             throw new Error('A cópia local não tem ano letivo válido. Baixe novamente.');
-        const frequenciaBruta=await coletarEmLotes(turmas,async t=>{
-            const d=await consultar(`/api/turma/${encodeURIComponent(t.id)}/frequencias_ano?ano=${ano}`);
-            if(!Array.isArray(d))throw new Error('Frequências incompletas.');
-            return d;
-        });
+        const frequencias=[];
+        for (const t of turmas) {
+            const registros=await window.ClasseColeta.frequencias(t.id, ano, consultar);
+            if(frequencias.length + registros.length > 100000) throw new Error('Limite de frequência excedido.');
+            for(const registro of registros) frequencias.push(registro);
+        }
         return {turmas,alunos,diario,avaliacoes,notas:notasBrutas.flat(),
-            vinculos:vinculosBrutos.flat(),frequencias:frequenciaBruta.flat()};
+            vinculos:vinculosBrutos.flat(),frequencias};
     }
     const categorias=[['turmas','Turmas'],['alunos','Alunos'],['vinculos','Vínculos de alunos'],
         ['avaliacoes','Avaliações'],['notas','Notas'],['diario','Diário'],['frequencias','Frequências']];
@@ -143,6 +133,7 @@
     botao.addEventListener('click',async()=>{
         if(comparando)return;
         if(!navigator.onLine){status.textContent='Conecte-se para comparar com a nuvem.';return;}
+        if(!window.ClasseColeta.iniciar()){status.textContent='Outra coleta da nuvem está em andamento nesta página.';return;}
         comparando=true;botao.disabled=true;
         resultados.replaceChildren();
         status.textContent='Comparando as sete áreas. Pode levar algum tempo; nenhuma alteração será enviada.';
@@ -165,7 +156,7 @@
             resultados.prepend(p);
             status.textContent=`Comparação concluída: ${total} diferença(s) entre cópia e nuvem em sete áreas. Mudanças pendentes são listadas separadamente.`;
         }catch(error){status.textContent='Comparação interrompida sem modificar dados: '+(error?.message||'Erro inesperado');}
-        finally{comparando=false;botao.disabled=false;}
+        finally{window.ClasseColeta.finalizar();comparando=false;botao.disabled=false;}
     });
     const nomesPacote={frequencia_pendente:'Frequência',edicoes_offline:'Turmas/alunos',edicoes_academicas:'Notas/Diário'};
     const resumoPacote=p=>Object.entries(p.totais).map(([k,v])=>`${nomesPacote[k]}: ${v}`).join(' · ');

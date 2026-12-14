@@ -13,6 +13,10 @@
     const area = el('offline-dados');
     const botoes = ['offline-baixar', 'offline-consultar', 'offline-exportar', 'offline-apagar', 'offline-comparar', 'offline-versoes'].map(el);
     let ocupado = false;
+    let download = null;
+    const cancelar = el('offline-cancelar');
+    const progresso = el('offline-progresso');
+    cancelar.addEventListener('click', () => download?.abort());
 
     function bloquear(valor) {
         ocupado = valor;
@@ -62,17 +66,13 @@
         }
     });
     async function carregarApi(caminho) {
-        const resposta = await fetch(caminho, {credentials: 'same-origin', cache: 'no-store'});
-        if (!resposta.ok) throw new Error(`Falha HTTP ${resposta.status}`);
-        const dados = await resposta.json();
+        const dados = await window.ClasseColeta.consultar(caminho, download?.signal);
         if (!Array.isArray(dados)) throw new Error('Resposta inesperada da API');
         return dados;
     }
 
     async function carregarObjetoApi(caminho) {
-        const resposta = await fetch(caminho, {credentials: 'same-origin', cache: 'no-store'});
-        if (!resposta.ok) throw new Error(`Falha HTTP ${resposta.status}`);
-        const dados = await resposta.json();
+        const dados = await window.ClasseColeta.consultar(caminho, download?.signal);
         if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
             throw new Error('Resposta inválida da API de notas.');
         }
@@ -82,103 +82,79 @@
     el('offline-baixar').addEventListener('click', async () => {
         if (ocupado) return;
         if (!navigator.onLine) { estado.textContent = 'Conecte-se à internet para baixar os dados.'; return; }
-        if (!await obterAcessoOffline(usuario)) {
-            estado.textContent = 'Ative a senha e a criptografia local nas Configurações antes de baixar os dados.';
-            return;
-        }
-        if (!confirm('Baixar turmas, alunos, notas e diário neste dispositivo? Esses dados escolares são sensíveis e permanecerão armazenados no navegador.')) return;
+        if (!window.ClasseColeta.iniciar()) { estado.textContent = 'Outra coleta da nuvem está em andamento nesta página.'; return; }
         bloquear(true);
-        const anoLetivo = Number(el('offline-ano')?.value);
-        if (!Number.isInteger(anoLetivo) || anoLetivo < 2000 || anoLetivo > 2100) {
-            bloquear(false);
-            estado.textContent = 'Informe um ano letivo válido entre 2000 e 2100.';
-            return;
-        }
-        estado.textContent = `Baixando turmas, alunos, notas, diário e frequências de ${anoLetivo}...`;
         try {
-            // Mantém também os vínculos turma↔aluno. O aluno pode participar de
-            // mais de uma turma, e a tabela alunos não contém campo turma_id.
-            // Uma falha em qualquer requisição preserva a cópia anterior.
-            const [turmas, alunos] = await Promise.all([
-                carregarApi('/api/turmas'), carregarApi('/api/alunos')
-            ]);
-            if (turmas.length >= 1000 || alunos.length >= 1000) {
-                throw new Error('Limite de registros atingido. Cópia antiga preservada.');
+            if (!await obterAcessoOffline(usuario)) {
+                estado.textContent = 'Ative a senha e a criptografia local nas Configurações antes de baixar os dados.';
+                return;
             }
-            const vinculos = [];
-            // Evita disparar dezenas de consultas simultâneas ao Supabase.
-            for (let inicio = 0; inicio < turmas.length; inicio += 4) {
-                const lote = turmas.slice(inicio, inicio + 4);
-                const registros = await Promise.all(lote.map(turma =>
-                    carregarApi(`/api/turmas/${encodeURIComponent(turma.id)}/alunos_vinculados`)));
-                registros.forEach((lista, indice) => {
-                    lista.forEach(item => {
-                        if (item?.alunos?.id) vinculos.push({
-                            turma_id: lote[indice].id, aluno_id: item.alunos.id
-                        });
-                    });
-                });
+            if (!confirm('Baixar turmas, alunos, notas, diário e frequências neste dispositivo? Esses dados escolares são sensíveis.')) return;
+            const anoLetivo = Number(el('offline-ano')?.value);
+            if (!Number.isInteger(anoLetivo) || anoLetivo < 2000 || anoLetivo > 2100) {
+                estado.textContent = 'Informe um ano letivo válido entre 2000 e 2100.';
+                return;
             }
-            // Carrega todos os módulos antes de substituir a cópia. Qualquer
-            // erro preserva o snapshot anterior; nunca salva uma cópia incompleta.
-            const [diario, grupos] = await Promise.all([
-                carregarApi('/api/diario'),
-                (async () => {
-                    const lista = [];
-                    for (let inicio = 0; inicio < turmas.length; inicio += 4) {
-                        const lote = await Promise.all(turmas.slice(inicio, inicio + 4).map(turma =>
-                            carregarApi(`/api/turma/${encodeURIComponent(turma.id)}/avaliacoes`)));
-                        lote.forEach(avaliacoes => lista.push(...avaliacoes));
-                    }
-                    return lista;
-                })()
-            ]);
-            if (diario.length >= 1000 || grupos.length >= 1000) {
-                throw new Error('Limite de avaliações ou diário atingido. Cópia antiga preservada.');
+            download = new AbortController();
+            cancelar.hidden = false;
+            progresso.hidden = false;
+            progresso.removeAttribute('value');
+            const etapa = texto => { estado.textContent = texto; };
+            etapa('Baixando turmas e alunos...');
+            const turmas = await carregarApi('/api/turmas');
+            const alunos = await carregarApi('/api/alunos');
+            if (turmas.length >= 1000 || alunos.length >= 1000) throw new Error('Limite de registros atingido.');
+            const vinculos = [], grupos = [], notas = [], frequencias = [];
+            for (const [i, turma] of turmas.entries()) {
+                etapa(`Baixando vínculos e avaliações — turma ${i+1}/${turmas.length}...`);
+                const lista = await carregarApi(`/api/turmas/${encodeURIComponent(turma.id)}/alunos_vinculados`);
+                if (lista.length >= 1000) throw new Error('Limite de vínculos atingido.');
+                for (const item of lista) if (item?.alunos?.id) vinculos.push({turma_id:turma.id, aluno_id:item.alunos.id});
+                const avaliacoes = await carregarApi(`/api/turma/${encodeURIComponent(turma.id)}/avaliacoes`);
+                if (avaliacoes.length >= 1000) throw new Error('Limite de avaliações atingido.');
+                grupos.push(...avaliacoes);
             }
-            const notas = [];
-            for (let inicio = 0; inicio < grupos.length; inicio += 4) {
-                const respostas = await Promise.all(grupos.slice(inicio, inicio + 4).map(av =>
-                    carregarObjetoApi(`/api/avaliacao/${encodeURIComponent(av.id)}/diario`)));
-                respostas.forEach((dados, i) => {
-                    const av = grupos[inicio + i];
-                    // Esta API devolve objeto e não lista; valida para não salvar
-                    // dados parciais ou em formato inesperado.
-                    if (!dados || !Array.isArray(dados.alunos) || !dados.avaliacao) {
-                        throw new Error('Dados de notas incompletos.');
-                    }
-                    if (dados.alunos.length >= 1000) {
-                        throw new Error('Limite de alunos por avaliação atingido.');
-                    }
-                    for (const aluno of dados.alunos) {
-                        notas.push({avaliacao_id: av.id, aluno_id: aluno.id,
-                            nota_id: aluno.nota_id || null,
-                            valor: aluno.nota, revision: aluno.revision,
-                            recupera_periodo: aluno.recupera_periodo ?? null});
-                    }
-                });
+            etapa('Baixando Diário de Bordo...');
+            const diario = await carregarApi('/api/diario');
+            if (diario.length >= 1000 || grupos.length >= 1000) throw new Error('Limite de avaliações ou diário atingido.');
+            progresso.max = Math.max(1, grupos.length + turmas.length);
+            progresso.value = 0;
+            for (const [i, av] of grupos.entries()) {
+                etapa(`Baixando notas — avaliação ${i+1}/${grupos.length}...`);
+                const dados = await carregarObjetoApi(`/api/avaliacao/${encodeURIComponent(av.id)}/diario`);
+                if (!Array.isArray(dados.alunos) || !dados.avaliacao || dados.alunos.length >= 1000) throw new Error('Dados de notas incompletos ou limite atingido.');
+                for (const aluno of dados.alunos) notas.push({avaliacao_id:av.id, aluno_id:aluno.id,
+                    nota_id:aluno.nota_id || null, valor:aluno.nota, revision:aluno.revision,
+                    recupera_periodo:aluno.recupera_periodo ?? null});
+                progresso.value = i+1;
             }
-            // Frequência é coletada por ano e turma, com permissão validada no servidor.
-            // Se alguma chamada falhar, não substituímos a cópia existente.
-            const frequencias = [];
-            for (let inicio = 0; inicio < turmas.length; inicio += 3) {
-                const lote = await Promise.all(turmas.slice(inicio, inicio + 3).map(turma =>
-                    carregarApi(`/api/turma/${encodeURIComponent(turma.id)}/frequencias_ano?ano=${anoLetivo}`)));
-                lote.forEach(registros => frequencias.push(...registros));
-                if (frequencias.length > 100000) {
-                    throw new Error('Limite de frequência excedido. Cópia anterior preservada.');
-                }
+            for (const [i, turma] of turmas.entries()) {
+                etapa(`Baixando frequências — turma ${i+1}/${turmas.length}...`);
+                const registros = await window.ClasseColeta.frequencias(turma.id, anoLetivo,
+                    url => window.ClasseColeta.consultar(url, download.signal),
+                    n => etapa(`Baixando frequências — turma ${i+1}/${turmas.length}: ${n} registros`));
+                if (frequencias.length + registros.length > 100000) throw new Error('Limite de frequência excedido.');
+                for (const registro of registros) frequencias.push(registro);
+                progresso.value = grupos.length+i+1;
             }
-            await salvarSnapshotVersionado({
-                usuario_id: usuario, salvo_em: new Date().toISOString(), ano_letivo: anoLetivo,
-                turmas, alunos, vinculos, avaliacoes: grupos, notas, diario, frequencias
-            });
-            estado.textContent = `Cópia completa salva, incluindo frequências de ${anoLetivo}.`;
-            await atualizar();
+            if (download.signal.aborted) throw new DOMException('Download cancelado', 'AbortError');
+            // A gravação é atômica; não oferecemos cancelamento durante o commit.
+            cancelar.hidden = true;
+            etapa('Criptografando e salvando a cópia completa...');
+            await salvarSnapshotVersionado({usuario_id:usuario, salvo_em:new Date().toISOString(), ano_letivo:anoLetivo,
+                turmas, alunos, vinculos, avaliacoes:grupos, notas, diario, frequencias});
+            etapa(`Cópia completa salva, incluindo frequências de ${anoLetivo}.`);
+            try { await atualizar(); } catch (_) { /* cópia já salva */ }
         } catch (erro) {
-            console.error(erro);
-            estado.textContent = `Não foi possível baixar todos os dados: ${erro.message}. Cópia anterior preservada.`;
-        } finally { bloquear(false); }
+            estado.textContent = download?.signal.aborted ? 'Download cancelado. Cópia anterior preservada.' :
+                `Não foi possível baixar todos os dados: ${erro.message}. Cópia anterior preservada.`;
+        } finally {
+            download = null;
+            cancelar.hidden = true;
+            progresso.hidden = true;
+            window.ClasseColeta.finalizar();
+            bloquear(false);
+        }
     });
 
     el('offline-consultar').addEventListener('click', async () => {
@@ -274,6 +250,7 @@
             estado.textContent = 'Para comparar com a nuvem, conecte-se. As edições locais seguem salvas.';
             return;
         }
+        if (!window.ClasseColeta.iniciar()) { estado.textContent = 'Outra coleta da nuvem está em andamento nesta página.'; return; }
         bloquear(true);
         estado.textContent = 'Consultando cópia base, edições locais e nuvem...';
         try {
@@ -284,9 +261,8 @@
                 estado.textContent = 'Baixe uma cópia local antes de comparar.';
                 return;
             }
-            const [turmas, alunos] = await Promise.all([
-                carregarApi('/api/turmas'), carregarApi('/api/alunos')
-            ]);
+            const turmas = await carregarApi('/api/turmas');
+            const alunos = await carregarApi('/api/alunos');
             const conjuntos = [
                 ['Turmas', 'turmas', copia.turmas, turmas],
                 ['Alunos', 'alunos', copia.alunos, alunos]
@@ -383,7 +359,7 @@
         } catch (erro) {
             console.error(erro);
             estado.textContent = 'Falha ao comparar. Confirme sua conexão e sessão; nenhuma edição foi apagada.';
-        } finally { bloquear(false); }
+        } finally { window.ClasseColeta.finalizar(); bloquear(false); }
     });
 
     el('offline-versoes').addEventListener('click', async () => {

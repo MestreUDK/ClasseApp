@@ -37,12 +37,14 @@
             <div id="offline-pendencias-lista" aria-live="polite"></div>
             <p><a href="/offline" class="notificacoes-atualizar" style="display:inline-block;text-decoration:none">📱 Abrir espaço offline</a> <small>Turmas, alunos, notas e diário, com uma cópia já baixada.</small></p>
             <p id="offline-estado" role="status">Verificando cópia local...</p>
+            <progress id="offline-progresso" hidden aria-label="Progresso do download" style="width:100%"></progress>
             <div id="offline-resumo"></div>
             <label for="offline-ano" class="notificacoes-descricao">Ano letivo da frequência para os relatórios offline:
                 <input id="offline-ano" type="number" min="2000" max="2100" step="1" value="{{ current_year }}" style="max-width:120px;padding:7px;margin-left:6px">
             </label>
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
                 <button type="button" id="offline-baixar" class="notificacoes-atualizar">Baixar da nuvem</button>
+                <button type="button" id="offline-cancelar" class="notificacoes-atualizar" hidden>Cancelar download</button>
                 <button type="button" id="offline-consultar" class="notificacoes-atualizar">Consultar cópia</button>
                 <button type="button" id="offline-exportar" class="notificacoes-atualizar">Exportar JSON</button>
                 <button type="button" id="offline-versoes" class="notificacoes-atualizar">Versões anteriores</button>
@@ -95,6 +97,7 @@
 <script src="{{ url_for('static', filename='js/vault.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/offline_access.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/sincronizacao.js', v=app_version) }}"></script>
+<script src="{{ url_for('static', filename='js/coleta_nuvem.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/dados_offline.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/edicoes_offline.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/sync_academico.js', v=app_version) }}"></script>

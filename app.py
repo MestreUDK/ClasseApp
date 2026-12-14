@@ -24,14 +24,17 @@ from routes.compartilhamentos import compartilhamentos_bp
 from routes.perfil import perfil_bp 
 from routes.notas import notas_bp
 from models import User
-from utils import ErroSessaoSupabase, cliente_supabase_requisicao
+from utils import ErroSessaoSupabase, cliente_supabase_requisicao, liberar_clientes_supabase
+from modules.diagnostico_recursos import instalar_diagnostico
 
 app = Flask(__name__)
+app.teardown_request(liberar_clientes_supabase)
+instalar_diagnostico(app)
 
 # ==========================================
 # --- NOVO: CONFIGURAÇÃO DE VERSÃO ---
 # ==========================================
-app.config['VERSION'] = '2.2.28.1'
+app.config['VERSION'] = '2.2.29'
 
 # Context Processor para injetar a variável em todos os templates HTML
 @app.context_processor
@@ -126,6 +129,7 @@ def verificar_sessao_supabase():
     try:
         cliente_supabase_requisicao()
     except ErroSessaoSupabase as exc:
+        app.logger.warning('auth_session_failed kind=%s', 'invalid' if exc.invalida else 'temporary')
         if exc.invalida:
             logout_user()
             session.clear()
