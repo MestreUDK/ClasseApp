@@ -27,10 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
     els.linkVoltar.href = `/turma/${TURMA_ID}`;
     els.picker.valueAsDate = new Date();
 
-    carregarDetalhesTurma();
-    carregarChamada();
-    carregarHistoricoDatas();
-    atualizarLinkExportar();
+    carregarDetalhesTurma().then(() => {
+        carregarChamada(); carregarHistoricoDatas(); atualizarLinkExportar();
+    });
 
     els.picker.addEventListener('change', () => {
         carregarChamada();
@@ -128,7 +127,10 @@ async function carregarDetalhesTurma() {
         const response = await fetch(`/api/turmas/${TURMA_ID}`);
         if(!response.ok) throw new Error('Offline');
         const turma = await response.json();
-        els.titulo.textContent = `Frequência: ${turma.nome}`;
+        const ano = Number(turma.ano_letivo);
+        const anoHoje = Number(els.picker.value.slice(0,4));
+        if (ano && ano !== anoHoje) els.picker.value = `${ano}-${ano < anoHoje ? '12-31' : '01-01'}`;
+        els.titulo.textContent = `Frequência: ${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
     } catch (error) {
         console.log('Modo offline: Título mantido');
     }

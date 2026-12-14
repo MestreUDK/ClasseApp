@@ -48,17 +48,18 @@
         const draft = getDraft(tipo, record.id);
         return draft ? {...record, ...draft.dados} : record;
     }
+    function rotuloTurma(t) { return `${t.nome}${t.ano_letivo ? ' — '+t.ano_letivo : ''}${t.arquivada ? ' (arquivada)' : ''}`; }
     function classNamesOfStudent(alunoId) {
         if (!Array.isArray(snapshot.vinculos)) return 'Vínculos não disponíveis; baixe uma cópia nova';
         const ids = snapshot.vinculos.filter(item => String(item.aluno_id) === String(alunoId))
             .map(item => String(item.turma_id));
         const names = snapshot.turmas.filter(item => ids.includes(String(item.id)))
-            .map(item => effective('turmas', item).nome);
+            .map(item => rotuloTurma(effective('turmas', item)));
         return names.join(', ') || 'Sem turma vinculada';
     }
     function classNameById(id) {
         const turma = snapshot.turmas.find(item => String(item.id) === String(id));
-        return turma ? effective('turmas', turma).nome : 'Turma não encontrada';
+        return turma ? rotuloTurma(effective('turmas', turma)) : 'Turma não encontrada';
     }
     function enterView(next, turmaId = null) {
         view = next;
@@ -134,7 +135,7 @@
         const value = effective(tipo, record);
         const pending = getDraft(tipo, record.id);
         const element = text('article', '', 'item');
-        element.append(text('h3', value.nome_completo || value.nome || '(Sem nome)'));
+        element.append(text('h3', tipo === 'turmas' ? rotuloTurma(value) : (value.nome_completo || value.nome || '(Sem nome)')));
         if (tipo === 'turmas') {
             const hasLinks = Array.isArray(snapshot.vinculos);
             const pupils = hasLinks ? snapshot.vinculos.filter(link =>

@@ -355,7 +355,7 @@ def visualizar_compartilhamento(codigo):
         # Compartilhamento mostra apenas os campos necessários à consulta.
         # Evita enviar metadados internos ou identificadores do proprietário.
         turmas = (supabase.table("turmas")
-                  .select("id, nome, descricao")
+                  .select("id, nome, descricao, ano_letivo, arquivada")
                   .eq("id", turma_id)
                   .limit(1).execute().data or [])
         if not turmas:

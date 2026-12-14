@@ -94,7 +94,7 @@ async function carregarInfosTurma() {
             throw new Error(turma.error || 'Erro ao carregar turma.');
         }
 
-        els.titulo.textContent = `Avaliações: ${turma.nome}`;
+        els.titulo.textContent = `Avaliações: ${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
 
     } catch (error) {
         console.error(error);

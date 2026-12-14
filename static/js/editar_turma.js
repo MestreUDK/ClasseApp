@@ -66,6 +66,7 @@ async function carregarDadosTurma() {
     const turma = await response.json();
     turmaAtual = turma;
 
+    document.getElementById('ano_letivo').value = turma.ano_letivo;
     els.nome.value = turma.nome || '';
     els.descricao.value = turma.descricao || '';
 
@@ -82,7 +83,9 @@ async function handleEditSubmit(event) {
     event.preventDefault();
     limparMensagens();
 
+    if (!turmaAtual) { mostrarErro('Aguarde o carregamento da turma.'); return; }
     const dados = {
+        ano_letivo: Number(document.getElementById('ano_letivo').value),
         nome: els.nome.value.trim(),
         descricao: els.descricao.value.trim() || null,
         disciplina_id: els.disciplinaId.value || null,

@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.29` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.30` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -184,3 +184,11 @@ memória do cgroup quando disponível), `auth_session_failed` e os eventos de
 reciclagem do Gunicorn. Compare o mesmo PID antes e depois de downloads repetidos.
 A coleta não registra conteúdo de requisições nem credenciais. Não há migração SQL
 para esta versão. Mantenha a RAM em 1024 MB até validar em produção.
+
+### Anos letivos e arquivamento (v2.2.30)
+
+- Execute a migração SQL de anos letivos antes do deploy. Turmas existentes recebem o ano de criação, editável posteriormente.
+- O painel inicia no ano atual e nas turmas ativas. Alterne ano/situação e use a busca para consultar o histórico. Os indicadores contam alunos distintos vinculados e frequência do ano da turma.
+- Arquivar apenas muda a situação da turma; não exclui nem bloqueia edições. Reative quando desejar.
+- Duplicar cria uma turma ativa, com novo identificador, ano e nome, podendo reaproveitar vínculos de alunos existentes. Não copia notas, avaliações, chamadas ou diário.
+- A API sem filtros continua retornando todos os anos para compatibilidade com cópias e pendências offline. Download seletivo por ano e integração offline completa são etapas futuras (v2.2.31).

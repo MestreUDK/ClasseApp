@@ -25,6 +25,7 @@
     };
     function nomeRegistro(tipo,item) {
         if (!item) return '(sem identificação)';
+        if (tipo === 'turmas') return `${item.nome} — ${item.ano_letivo ?? 'ano não informado'}${item.arquivada ? ' (arquivada)' : ''}`;
         if (tipo === 'frequencias') return `${item.data} — aluno ${item.aluno_id}`;
         if (tipo === 'notas') return `Avaliação ${item.avaliacao_id} / aluno ${item.aluno_id}`;
         if (tipo === 'vinculos') return `Turma ${item.turma_id} / aluno ${item.aluno_id}`;
@@ -39,7 +40,7 @@
         frequencias:x=>`${x.turma_id}:${x.aluno_id}:${x.data}`
     };
     const campos={
-        turmas:['nome','ano','ano_letivo','disciplina_id','descricao'],
+        turmas:['nome','ano','ano_letivo','arquivada','disciplina_id','descricao'],
         alunos:['nome_completo','matricula','data_nascimento','aniversario_dia_mes','telefone','email','observacoes'],
         vinculos:[],
         avaliacoes:['nome','data','nota_maxima','periodo_tipo','periodo_numero','categoria','peso','turma_id','recuperacao_modo'],

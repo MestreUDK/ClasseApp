@@ -15,7 +15,7 @@ def get_notas():
     try:
         # Busca APENAS as suas notas
         data, count = supabase.table('diario') \
-            .select('*, turmas(nome), alunos(nome_completo)') \
+            .select('*, turmas(nome, ano_letivo), alunos(nome_completo)') \
             .eq('user_id', current_user.id) \
             .order('created_at', desc=True) \
             .execute()

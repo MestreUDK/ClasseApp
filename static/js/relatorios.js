@@ -36,6 +36,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     carregarTurmas();
+    els.selectTurma.addEventListener('change', () => {
+        const ano = els.selectTurma.selectedOptions[0]?.dataset.anoLetivo;
+        if (!ano) return;
+        if (els.freqAno) els.freqAno.value = ano;
+        if (mapaAno) mapaAno.value = ano;
+        if (els.dataPicker && !els.dataPicker.value.startsWith(ano + '-')) {
+            els.dataPicker.value = `${ano}-01-01`;
+        }
+    });
 
     els.freqTipoPeriodo.addEventListener('change', atualizarCamposFiltroFrequencia);
     atualizarCamposFiltroFrequencia();
@@ -69,7 +78,8 @@ async function carregarTurmas() {
         turmas.forEach(turma => {
             const opt = document.createElement('option');
             opt.value = turma.id;
-            opt.textContent = turma.nome;
+            opt.textContent = `${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
+            opt.dataset.anoLetivo = turma.ano_letivo;
             els.selectTurma.appendChild(opt);
         });
 

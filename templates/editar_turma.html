@@ -27,6 +27,11 @@
         </div>
 
         <div>
+            <label for="ano_letivo">Ano letivo:</label>
+            <input type="number" id="ano_letivo" name="ano_letivo" min="1900" max="9998" step="1" required>
+            <small>Corrija o ano se necessário. Os registros continuam vinculados à mesma turma.</small>
+        </div>
+        <div>
             <label for="disciplina_id">Disciplina:</label>
 
             <select id="disciplina_id" name="disciplina_id">
@@ -79,5 +84,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/editar_turma.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/editar_turma.js', v=app_version) }}"></script>
 {% endblock %}

@@ -45,7 +45,7 @@ async function carregarDetalhesTurma() {
         const res = await fetch(`/api/turmas/${TURMA_ID}`);
         if (!res.ok) throw new Error((await res.json()).error);
         const turma = await res.json();
-        els.nomeTurma.textContent = `Gerenciando Turma: ${turma.nome}`;
+        els.nomeTurma.textContent = `Gerenciando Turma: ${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
     } catch (err) {
         console.error(err);
         els.msgErro.textContent = err.message;

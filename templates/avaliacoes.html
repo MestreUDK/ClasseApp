@@ -180,5 +180,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/avaliacoes.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/avaliacoes.js', v=app_version) }}"></script>
 {% endblock %}

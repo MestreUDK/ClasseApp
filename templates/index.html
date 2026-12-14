@@ -4,12 +4,19 @@
 
 {% block content %}
     <h1>Visão Geral</h1>
+    <div class="card-form" id="filtros-ano" data-ano-atual="{{ ano_atual }}">
+        <label for="filtro-ano">Ano letivo</label>
+        <select id="filtro-ano"><option value="{{ ano_atual }}">{{ ano_atual }}</option><option value="todos">Todos os anos</option></select>
+        <label for="filtro-situacao">Situação</label>
+        <select id="filtro-situacao"><option value="ativas">Ativas</option><option value="arquivadas">Arquivadas</option><option value="todas">Todas</option></select>
+        <small>Os indicadores abaixo consideram o ano e a situação selecionados. Alunos vinculados são contados uma única vez.</small>
+    </div>
 
     <div class="dashboard-grid">
         <div class="dash-card card-alunos">
             <div class="card-icon">👥</div>
             <div class="card-info">
-                <h3>Alunos</h3>
+                <h3>Alunos vinculados</h3>
                 <p id="total-alunos">...</p>
             </div>
         </div>
@@ -50,6 +57,10 @@
             </div>
 
             <div>
+                <label for="ano_letivo">Ano letivo:</label>
+                <input type="number" id="ano_letivo" name="ano_letivo" min="1900" max="9998" step="1" required value="{{ ano_atual }}">
+            </div>
+            <div>
                 <label for="disciplina_id">Disciplina (opcional):</label>
                 <select id="disciplina_id" name="disciplina_id">
                     <option value="">Carregando disciplinas...</option>
@@ -62,7 +73,24 @@
         </form>
     </div>
 
-    <h2>Turmas Ativas</h2>
+    <h2>Turmas</h2>
+    <label for="busca-turma">Buscar na seleção</label>
+    <input type="search" id="busca-turma" placeholder="Nome, descrição ou disciplina">
+    <p id="resumo-turmas" aria-live="polite"></p>
+    <div class="card-form" id="painel-duplicar" hidden>
+        <h3>Duplicar turma</h3>
+        <p id="origem-duplicacao"></p>
+        <form id="form-duplicar">
+            <label for="duplicar-nome">Nome da nova turma</label>
+            <input id="duplicar-nome" required>
+            <label for="duplicar-ano">Novo ano letivo</label>
+            <input id="duplicar-ano" type="number" min="1900" max="9998" step="1" required>
+            <label><input id="duplicar-alunos" type="checkbox" style="width:auto"> Reaproveitar os vínculos dos alunos</label>
+            <p><small>A nova turma estará ativa e sem notas, frequências ou diário anteriores.</small></p>
+            <button type="submit">Criar nova turma</button>
+            <button type="button" id="cancelar-duplicar">Cancelar</button>
+        </form>
+    </div>
 
     <div id="lista-turmas">
         <p>Carregando turmas...</p>
@@ -93,5 +121,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/home.js', v=app_version) }}"></script>
 {% endblock %}

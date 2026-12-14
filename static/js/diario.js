@@ -57,7 +57,8 @@ async function carregarOpcoesVincular() {
         turmas.forEach(turma => {
             const opt = document.createElement('option');
             opt.value = turma.id;
-            opt.textContent = turma.nome;
+            opt.textContent = `${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
+            opt.dataset.anoLetivo = turma.ano_letivo;
             els.selectTurma.appendChild(opt);
         });
 
@@ -107,7 +108,7 @@ async function carregarNotas() {
             let tagsHTML = '';
 
             if (nota.turmas) {
-                tagsHTML += `<span class="tag">Turma: ${escapeHTML(nota.turmas.nome)}</span>`;
+                tagsHTML += `<span class="tag">Turma: ${escapeHTML(nota.turmas.nome)}${nota.turmas.ano_letivo ? ' — ' + escapeHTML(nota.turmas.ano_letivo) : ''}</span>`;
             }
 
             if (nota.alunos) {

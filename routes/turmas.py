@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, request
 from flask_login import login_required, current_user
 from utils import supabase
+from modules.anos_letivos import campos_ano, filtros_turmas, validar_ano
 
 turmas_bp = Blueprint('turmas_bp', __name__)
 
@@ -44,14 +45,18 @@ def verificar_dono_disciplina(disciplina_id):
 @login_required
 def get_turmas():
     try:
-        data, _ = supabase.table('turmas') \
-            .select('*, disciplinas(id, nome, cor)') \
-            .eq('user_id', current_user.id) \
-            .order('created_at', desc=True) \
-            .execute()
+        ano, situacao = filtros_turmas(request.args)
+        consulta = supabase.table('turmas').select('*, disciplinas(id, nome, cor)').eq('user_id', current_user.id)
+        if ano is not None:
+            consulta = consulta.eq('ano_letivo', ano)
+        if situacao != 'todas':
+            consulta = consulta.eq('arquivada', situacao == 'arquivadas')
+        data, _ = consulta.order('ano_letivo', desc=True).order('created_at', desc=True).execute()
 
         return jsonify(data[1])
 
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -62,7 +67,7 @@ def create_turma():
     try:
         dados = request.get_json()
 
-        if not dados or not dados.get('nome'):
+        if not isinstance(dados, dict) or not isinstance(dados.get('nome'), str) or not dados['nome'].strip():
             return jsonify({"error": "O campo 'nome' é obrigatório."}), 400
 
         disciplina_id = dados.get('disciplina_id') or None
@@ -71,14 +76,17 @@ def create_turma():
             return jsonify({"error": "Disciplina inválida ou acesso negado."}), 403
 
         data, _ = supabase.table('turmas').insert({
-            'nome': dados.get('nome'),
+            'nome': dados['nome'].strip(),
             'descricao': dados.get('descricao'),
             'disciplina_id': disciplina_id,
-            'user_id': current_user.id
+            'user_id': current_user.id,
+            **campos_ano(dados, criar=True)
         }).execute()
 
         return jsonify(data[1][0]), 201
 
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -112,7 +120,7 @@ def update_turma(turma_id):
     try:
         dados = request.get_json()
 
-        if not dados or not dados.get('nome'):
+        if not isinstance(dados, dict) or not isinstance(dados.get('nome'), str) or not dados['nome'].strip():
             return jsonify({"error": "O campo 'nome' é obrigatório."}), 400
 
         disciplina_id = dados.get('disciplina_id') or None
@@ -126,9 +134,10 @@ def update_turma(turma_id):
             return jsonify({'error': 'Revisão inválida.'}), 400
 
         consulta = supabase.table('turmas').update({
-            'nome': dados.get('nome'),
+            'nome': dados['nome'].strip(),
             'descricao': dados.get('descricao'),
-            'disciplina_id': disciplina_id
+            'disciplina_id': disciplina_id,
+            **campos_ano(dados)
         }).eq('id', str(turma_id)).eq('user_id', current_user.id)
         if revisao is not None:
             consulta = consulta.eq('revision', revisao)
@@ -139,8 +148,54 @@ def update_turma(turma_id):
 
         return jsonify(data[1][0]), 200
 
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+@turmas_bp.route('/turmas/<uuid:turma_id>/arquivamento', methods=['PATCH'])
+@login_required
+def arquivar_turma(turma_id):
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict) or type(dados.get('arquivada')) is not bool:
+        return jsonify({'error': 'Informe a situação de arquivamento.'}), 400
+    revisao = dados.get('expected_revision')
+    if type(revisao) is not int or revisao < 1:
+        return jsonify({'error': 'Atualize a turma antes de alterar sua situação.'}), 400
+    try:
+        registros = (supabase.table('turmas').update({'arquivada': dados['arquivada']})
+                     .eq('id', str(turma_id)).eq('user_id', current_user.id)
+                     .eq('revision', revisao).execute().data or [])
+        if not registros:
+            return jsonify({'error': 'Turma indisponível ou alterada. Atualize a lista.', 'conflict': True}), 409
+        return jsonify(registros[0])
+    except Exception:
+        return jsonify({'error': 'Não foi possível alterar a situação da turma.'}), 500
+
+
+@turmas_bp.route('/turmas/<uuid:turma_id>/duplicar', methods=['POST'])
+@login_required
+def duplicar_turma(turma_id):
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict) or not isinstance(dados.get('nome'), str) or not dados['nome'].strip():
+        return jsonify({'error': 'Informe o nome da nova turma.'}), 400
+    copiar = dados.get('copiar_alunos', False)
+    if type(copiar) is not bool:
+        return jsonify({'error': 'Opção de copiar alunos inválida.'}), 400
+    try:
+        ano = validar_ano(dados.get('ano_letivo'))
+        if not verificar_dono_turma(turma_id):
+            return jsonify({'error': 'Turma não encontrada ou acesso negado.'}), 404
+        resultado = supabase.rpc('classeapp_duplicar_turma', {
+            'p_turma_id': str(turma_id), 'p_nome': dados['nome'].strip(),
+            'p_ano': ano, 'p_copiar_alunos': copiar
+        }).execute().data
+        return jsonify(resultado), 201
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception:
+        return jsonify({'error': 'Não foi possível duplicar a turma. Confira as permissões e tente novamente.'}), 500
 
 
 @turmas_bp.route('/turmas/<uuid:turma_id>', methods=['DELETE'])

@@ -75,7 +75,7 @@ function renderizarCompartilhamento(dados) {
     els.conteudo.style.display = 'block';
     els.btnImprimir.style.display = 'inline-block';
 
-    els.nomeTurma.textContent = turma.nome || 'Turma sem nome';
+    els.nomeTurma.textContent = `${turma.nome || 'Turma sem nome'}${turma.ano_letivo ? ' — '+turma.ano_letivo : ''}${turma.arquivada ? ' (arquivada)' : ''}`;
     els.descricaoTurma.textContent = turma.descricao || 'Sem descrição.';
 
     els.tags.innerHTML = '';

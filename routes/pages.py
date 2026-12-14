@@ -3,13 +3,14 @@
 from flask import Blueprint, render_template, request, send_from_directory, jsonify, make_response
 from flask_login import login_required # <-- IMPORTAR
 import os
+from modules.aniversarios import data_hoje_escola
 
 pages_bp = Blueprint('pages_bp', __name__)
 
 @pages_bp.route('/')
 @login_required # <-- BLOQUEIA A HOME
 def home():
-    return render_template('index.html')
+    return render_template('index.html', ano_atual=data_hoje_escola().year)
 
 @pages_bp.route('/alunos')
 @login_required

@@ -25,7 +25,7 @@ def global_search():
 
         # 2. Busca TURMAS (Filtrando pelo ID)
         data_turmas, count_turmas = supabase.table('turmas') \
-            .select('id, nome, descricao') \
+            .select('id, nome, descricao, ano_letivo, arquivada') \
             .eq('user_id', current_user.id) \
             .or_(f'nome.ilike.%{query}%,descricao.ilike.%{query}%') \
             .limit(10) \

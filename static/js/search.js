@@ -110,6 +110,9 @@ function renderizarAlunos(alunos) {
     });
 }
 
+function escaparBusca(valor) {
+    return String(valor ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
 function renderizarTurmas(turmas) {
     if (turmas.length === 0) {
         // ESCONDE a coluna inteira de turmas se não tiver nada
@@ -126,12 +129,12 @@ function renderizarTurmas(turmas) {
         item.className = 'item-resultado';
         
         let descricaoHTML = turma.descricao 
-            ? `<p>${turma.descricao}</p>` 
+            ? `<p>${escaparBusca(turma.descricao)}</p>` 
             : '';
 
         item.innerHTML = `
             <a href="/turma/${turma.id}">
-                <h3>${turma.nome}</h3>
+                <h3>${escaparBusca(turma.nome)} — ${escaparBusca(turma.ano_letivo)}${turma.arquivada ? ' (arquivada)' : ''}</h3>
             </a>
             ${descricaoHTML}
         `;

@@ -24,6 +24,8 @@ def copiar_turma_base(turma_original, user_id):
         "nome": f"{turma_original.get('nome')} (cópia)",
         "descricao": turma_original.get("descricao"),
         "disciplina_id": None,
+        "ano_letivo": turma_original["ano_letivo"],
+        "arquivada": False,
         "user_id": user_id
     }).execute()
 

@@ -38,9 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
     els.tipoPeriodo.addEventListener('change', atualizarCamposFiltro);
     els.btnAplicarFiltro.addEventListener('click', carregarEstatisticas);
 
-    carregarDetalhesTurma();
     atualizarCamposFiltro();
-    carregarEstatisticas();
+    carregarDetalhesTurma().then(carregarEstatisticas);
 });
 
 async function carregarDetalhesTurma() {
@@ -52,7 +51,8 @@ async function carregarDetalhesTurma() {
             throw new Error(turma.error || 'Erro ao carregar turma.');
         }
 
-        els.h1Titulo.textContent = `Estatísticas: ${turma.nome}`;
+        if (turma.ano_letivo) els.ano.value = turma.ano_letivo;
+        els.h1Titulo.textContent = `Estatísticas: ${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
 
     } catch (error) {
         console.error(error);
