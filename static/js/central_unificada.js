@@ -41,11 +41,11 @@
     };
     const campos={
         turmas:['nome','ano','ano_letivo','arquivada','disciplina_id','descricao'],
-        alunos:['nome_completo','matricula','data_nascimento','aniversario_dia_mes','telefone','email','observacoes'],
+        alunos:['nome_completo','matricula','data_nascimento','aniversario_dia_mes','telefone','email','observacoes','detalhes'],
         vinculos:[],
         avaliacoes:['nome','data','nota_maxima','periodo_tipo','periodo_numero','categoria','peso','turma_id','recuperacao_modo'],
         notas:['valor','recupera_periodo','nota_id'],
-        diario:['titulo','conteudo','descricao','data','turma_id','texto','observacoes'],
+        diario:['titulo','conteudo','descricao','data','data_referencia','turma_id','aluno_id','texto','observacoes'],
         frequencias:['presente']
     };
     function alterado(tipo,a,b) {
@@ -72,6 +72,7 @@
         return saida;
     }
     async function nuvem(copia) {
+        if(copia.escopo) return window.ClasseColeta.coletar(copia.escopo,consultar);
         const turmas=await consultar('/api/turmas');
         const alunos=await consultar('/api/alunos');
         const diario=await consultar('/api/diario');
@@ -142,6 +143,8 @@
             const copia=await obterSnapshot(conta);
             if(!copia)throw new Error('Baixe uma cópia local antes de comparar.');
             const remoto=await nuvem(copia);
+            resultados.append(texto('p','Escopo: '+window.ClasseColeta.descricao(copia)+'. Registros fora da seleção não são comparados; ausência no recorte não significa exclusão. Para incluir novas turmas, atualize a seleção e baixe novamente.'));
+            if(copia.escopo && remoto.turmas.some(t=>Number(t.ano_letivo)!==window.ClasseColeta.anoTurma(copia,t.id))) resultados.append(texto('p','Uma turma mudou de ano na nuvem. A frequência foi comparada no ano originalmente baixado; atualize a cópia.'));
             const [freq,edicoes,academico]=await Promise.all([
                 getPendentes(),listarEdicoesOffline(conta),listarEdicoesAcademicas(conta)]);
             const sum=texto('p',`Alterações ainda não enviadas: ${freq.filter(x=>x.usuario_id===conta).length} chamada(s), `+

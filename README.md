@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.30` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.31` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -191,4 +191,8 @@ para esta versão. Mantenha a RAM em 1024 MB até validar em produção.
 - O painel inicia no ano atual e nas turmas ativas. Alterne ano/situação e use a busca para consultar o histórico. Os indicadores contam alunos distintos vinculados e frequência do ano da turma.
 - Arquivar apenas muda a situação da turma; não exclui nem bloqueia edições. Reative quando desejar.
 - Duplicar cria uma turma ativa, com novo identificador, ano e nome, podendo reaproveitar vínculos de alunos existentes. Não copia notas, avaliações, chamadas ou diário.
-- A API sem filtros continua retornando todos os anos para compatibilidade com cópias e pendências offline. Download seletivo por ano e integração offline completa são etapas futuras (v2.2.31).
+- A API sem filtros continua retornando todos os anos para compatibilidade com cópias e pendências offline. A v2.2.31 permite selecionar turmas de vários anos, inclusive arquivadas. Cada turma tem seu ano de frequência na cópia. O comparador respeita a seleção original, e as pendências de todos os anos continuam disponíveis para envio. Uma nova cópia substitui a atual, preservando o histórico criptografado. Alunos não vinculados e diário sem turma são opcionais. Cópias antigas continuam utilizáveis com o ano de frequência original; baixe novamente para utilizar a seleção por turma.
+
+### Download seletivo (v2.2.31)
+
+Na Central de Sincronização, carregue a lista, filtre os anos e a situação, marque as turmas desejadas e baixe a seleção. A frequência é coletada pelo ano letivo de cada turma (2000–2100), em páginas de até 500 registros. A opção de dados gerais inclui todos os alunos e o diário sem turma. O comparador consulta o recorte original; turmas novas ou não selecionadas exigem novo download para integrar a cópia. A sincronização de pendências continua abrangendo toda a conta, independentemente da seleção. Não há nova migração SQL.

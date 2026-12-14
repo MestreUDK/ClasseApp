@@ -12,6 +12,51 @@
     const pendenciasLista = el('offline-pendencias-lista');
     const area = el('offline-dados');
     const botoes = ['offline-baixar', 'offline-consultar', 'offline-exportar', 'offline-apagar', 'offline-comparar', 'offline-versoes'].map(el);
+    const selecao = el('offline-selecao');
+    const filtroAno = el('offline-ano');
+    const filtroSituacao = el('offline-situacao');
+    const selecionadas = new Set();
+    let catalogo = [];
+    function visiveis() {
+        return catalogo.filter(t=>(filtroAno.value==='todos'||String(t.ano_letivo)===filtroAno.value) &&
+            (filtroSituacao.value==='todas'||!!t.arquivada===(filtroSituacao.value==='arquivadas')));
+    }
+    function desenharSelecao() {
+        const lista=el('offline-turmas-lista'); lista.replaceChildren();
+        for(const t of visiveis()) {
+            const label=document.createElement('label');
+            const check=document.createElement('input');check.type='checkbox';check.checked=selecionadas.has(String(t.id));
+            check.addEventListener('change',()=>{if(check.checked)selecionadas.add(String(t.id));else selecionadas.delete(String(t.id));desenharSelecao();});
+            label.append(check,document.createTextNode(` ${t.nome} — ${t.ano_letivo}${t.arquivada?' (arquivada)':''}`));lista.append(label);
+        }
+        el('offline-selecao-resumo').textContent=`${selecionadas.size} turma(s) selecionada(s), inclusive fora do filtro atual.`;
+        if(!lista.children.length)lista.textContent='Nenhuma turma neste filtro.';
+        el('offline-baixar').disabled=ocupado||!selecionadas.size;
+    }
+    filtroAno.addEventListener('change',desenharSelecao);
+    filtroSituacao.addEventListener('change',desenharSelecao);
+    el('offline-marcar').addEventListener('click',()=>{visiveis().forEach(t=>selecionadas.add(String(t.id)));desenharSelecao();});
+    el('offline-desmarcar').addEventListener('click',()=>{selecionadas.clear();desenharSelecao();});
+    el('offline-catalogo').addEventListener('click',async()=>{
+        if(ocupado||!window.ClasseColeta.iniciar())return;
+        bloquear(true);
+        try {
+            const nova=await window.ClasseColeta.catalogo(url=>window.ClasseColeta.consultar(url));
+            catalogo=nova;selecionadas.clear();
+            const anos=[...new Set(nova.map(t=>String(t.ano_letivo)))].sort((a,b)=>Number(b)-Number(a));
+            filtroAno.replaceChildren(new Option('Todos os anos','todos'),...anos.map(a=>new Option(a,a)));
+            filtroAno.value=anos.includes(filtroAno.dataset.atual)?filtroAno.dataset.atual:(anos[0]||'todos');
+            filtroSituacao.value='ativas';
+            let copia=null;try{copia=await obterSnapshot(usuario);}catch(_){}
+            if(copia?.escopo){
+                const ids=new Set(copia.escopo.turmas.map(t=>String(t.id)));
+                nova.filter(t=>ids.has(String(t.id))).forEach(t=>selecionadas.add(String(t.id)));
+                el('offline-gerais').checked=!!copia.escopo.gerais;
+            }else visiveis().forEach(t=>selecionadas.add(String(t.id)));
+            estado.textContent='Lista atualizada. Escolha as turmas antes de baixar.';
+        }catch(e){estado.textContent='Não foi possível carregar a lista: '+e.message;}
+        finally{window.ClasseColeta.finalizar();bloquear(false);desenharSelecao();}
+    });
     let ocupado = false;
     let download = null;
     const cancelar = el('offline-cancelar');
@@ -21,12 +66,14 @@
     function bloquear(valor) {
         ocupado = valor;
         botoes.forEach(botao => { botao.disabled = valor; });
+        selecao.disabled = valor;
+        el('offline-baixar').disabled = valor || !selecionadas.size;
     }
 
     async function atualizar() {
         const copia = await obterSnapshot(usuario);
         resumo.textContent = copia
-            ? `Cópia de ${new Date(copia.salvo_em).toLocaleString('pt-BR')}: ${copia.turmas.length} turma(s), ${copia.alunos.length} aluno(s), ${copia.avaliacoes?.length ?? 0} avaliação(ões), ${copia.diario?.length ?? 0} registro(s) de diário e ${copia.frequencias?.length ?? 0} chamada(s) de ${copia.ano_letivo ?? 'ano não definido'}.`
+            ? `Cópia de ${new Date(copia.salvo_em).toLocaleString('pt-BR')}: ${copia.turmas.length} turma(s), ${copia.alunos.length} aluno(s), ${copia.avaliacoes?.length ?? 0} avaliação(ões), ${copia.diario?.length ?? 0} registro(s) de diário e ${copia.frequencias?.length ?? 0} chamada(s). ${window.ClasseColeta.descricao(copia)}.`
             : 'Nenhuma cópia local desta conta neste navegador.';
         return copia;
     }
@@ -71,14 +118,6 @@
         return dados;
     }
 
-    async function carregarObjetoApi(caminho) {
-        const dados = await window.ClasseColeta.consultar(caminho, download?.signal);
-        if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
-            throw new Error('Resposta inválida da API de notas.');
-        }
-        return dados;
-    }
-
     el('offline-baixar').addEventListener('click', async () => {
         if (ocupado) return;
         if (!navigator.onLine) { estado.textContent = 'Conecte-se à internet para baixar os dados.'; return; }
@@ -89,61 +128,19 @@
                 estado.textContent = 'Ative a senha e a criptografia local nas Configurações antes de baixar os dados.';
                 return;
             }
-            if (!confirm('Baixar turmas, alunos, notas, diário e frequências neste dispositivo? Esses dados escolares são sensíveis.')) return;
-            const anoLetivo = Number(el('offline-ano')?.value);
-            if (!Number.isInteger(anoLetivo) || anoLetivo < 2000 || anoLetivo > 2100) {
-                estado.textContent = 'Informe um ano letivo válido entre 2000 e 2100.';
-                return;
-            }
-            download = new AbortController();
-            cancelar.hidden = false;
-            progresso.hidden = false;
-            progresso.removeAttribute('value');
-            const etapa = texto => { estado.textContent = texto; };
-            etapa('Baixando turmas e alunos...');
-            const turmas = await carregarApi('/api/turmas');
-            const alunos = await carregarApi('/api/alunos');
-            if (turmas.length >= 1000 || alunos.length >= 1000) throw new Error('Limite de registros atingido.');
-            const vinculos = [], grupos = [], notas = [], frequencias = [];
-            for (const [i, turma] of turmas.entries()) {
-                etapa(`Baixando vínculos e avaliações — turma ${i+1}/${turmas.length}...`);
-                const lista = await carregarApi(`/api/turmas/${encodeURIComponent(turma.id)}/alunos_vinculados`);
-                if (lista.length >= 1000) throw new Error('Limite de vínculos atingido.');
-                for (const item of lista) if (item?.alunos?.id) vinculos.push({turma_id:turma.id, aluno_id:item.alunos.id});
-                const avaliacoes = await carregarApi(`/api/turma/${encodeURIComponent(turma.id)}/avaliacoes`);
-                if (avaliacoes.length >= 1000) throw new Error('Limite de avaliações atingido.');
-                grupos.push(...avaliacoes);
-            }
-            etapa('Baixando Diário de Bordo...');
-            const diario = await carregarApi('/api/diario');
-            if (diario.length >= 1000 || grupos.length >= 1000) throw new Error('Limite de avaliações ou diário atingido.');
-            progresso.max = Math.max(1, grupos.length + turmas.length);
-            progresso.value = 0;
-            for (const [i, av] of grupos.entries()) {
-                etapa(`Baixando notas — avaliação ${i+1}/${grupos.length}...`);
-                const dados = await carregarObjetoApi(`/api/avaliacao/${encodeURIComponent(av.id)}/diario`);
-                if (!Array.isArray(dados.alunos) || !dados.avaliacao || dados.alunos.length >= 1000) throw new Error('Dados de notas incompletos ou limite atingido.');
-                for (const aluno of dados.alunos) notas.push({avaliacao_id:av.id, aluno_id:aluno.id,
-                    nota_id:aluno.nota_id || null, valor:aluno.nota, revision:aluno.revision,
-                    recupera_periodo:aluno.recupera_periodo ?? null});
-                progresso.value = i+1;
-            }
-            for (const [i, turma] of turmas.entries()) {
-                etapa(`Baixando frequências — turma ${i+1}/${turmas.length}...`);
-                const registros = await window.ClasseColeta.frequencias(turma.id, anoLetivo,
-                    url => window.ClasseColeta.consultar(url, download.signal),
-                    n => etapa(`Baixando frequências — turma ${i+1}/${turmas.length}: ${n} registros`));
-                if (frequencias.length + registros.length > 100000) throw new Error('Limite de frequência excedido.');
-                for (const registro of registros) frequencias.push(registro);
-                progresso.value = grupos.length+i+1;
-            }
+            const escopo=window.ClasseColeta.criarEscopo(catalogo.filter(t=>selecionadas.has(String(t.id))),el('offline-gerais').checked);
+            if (!confirm(`Baixar ${escopo.turmas.length} turma(s)? A cópia atual será substituída e guardada no histórico. Pendências não serão apagadas.`)) return;
+            download=new AbortController();cancelar.hidden=false;progresso.hidden=false;progresso.removeAttribute('value');
+            const etapa=texto=>{estado.textContent=texto;};
+            const dados=await window.ClasseColeta.coletar(escopo,url=>window.ClasseColeta.consultar(url,download.signal),{
+                exigirTodas:true,etapa,progresso:(n,total)=>{progresso.max=Math.max(1,total);progresso.value=n;}
+            });
             if (download.signal.aborted) throw new DOMException('Download cancelado', 'AbortError');
             // A gravação é atômica; não oferecemos cancelamento durante o commit.
             cancelar.hidden = true;
-            etapa('Criptografando e salvando a cópia completa...');
-            await salvarSnapshotVersionado({usuario_id:usuario, salvo_em:new Date().toISOString(), ano_letivo:anoLetivo,
-                turmas, alunos, vinculos, avaliacoes:grupos, notas, diario, frequencias});
-            etapa(`Cópia completa salva, incluindo frequências de ${anoLetivo}.`);
+            etapa('Criptografando e salvando a cópia selecionada...');
+            await salvarSnapshotVersionado({usuario_id:usuario, salvo_em:new Date().toISOString(), escopo, ...dados});
+            etapa(`Cópia selecionada salva: ${window.ClasseColeta.descricao({escopo})}.`);
             try { await atualizar(); } catch (_) { /* cópia já salva */ }
         } catch (erro) {
             estado.textContent = download?.signal.aborted ? 'Download cancelado. Cópia anterior preservada.' :
@@ -261,8 +258,9 @@
                 estado.textContent = 'Baixe uma cópia local antes de comparar.';
                 return;
             }
-            const turmas = await carregarApi('/api/turmas');
-            const alunos = await carregarApi('/api/alunos');
+            const remoto=copia.escopo?await window.ClasseColeta.coletar(copia.escopo,carregarApi,{parcial:true}):
+                {turmas:await carregarApi('/api/turmas'),alunos:await carregarApi('/api/alunos')};
+            const {turmas,alunos}=remoto;
             const conjuntos = [
                 ['Turmas', 'turmas', copia.turmas, turmas],
                 ['Alunos', 'alunos', copia.alunos, alunos]
@@ -273,7 +271,7 @@
             const orientacao = document.createElement('p');
             orientacao.textContent = '1) A cópia baixada é uma referência antiga e não inclui automaticamente suas edições. ' +
                 '2) As edições pendentes são comparadas separadamente com a versão atual da nuvem. ' +
-                'Nenhum dado será enviado nesta tela.';
+                'Nenhum dado será enviado nesta tela. A comparação respeita a seleção da cópia; ausência no recorte não significa exclusão da nuvem.';
             resultado.append(orientacao);
             let totalBase = 0;
             let totalPendencias = 0;
@@ -309,7 +307,8 @@
                 }
                 resultado.append(lista);
                 const indiceRemoto = new Map(remotos.map(item => [String(item.id), item]));
-                const edicoes = pendentes.filter(item => item.tipo === tipo);
+                const idsEscopo=new Set([...locais,...remotos].map(x=>String(x.id)));
+                const edicoes = pendentes.filter(item => item.tipo === tipo && (!copia.escopo || idsEscopo.has(String(item.id))));
                 totalPendencias += edicoes.length;
                 const sub = document.createElement('h4');
                 sub.textContent = `${nome} — minhas edições ainda não enviadas (${edicoes.length})`;
@@ -351,7 +350,7 @@
             }
             const rodape = document.createElement('p');
             rodape.textContent = `Diferenças da cópia original: ${totalBase}. Edições pendentes separadas: ${totalPendencias}. ` +
-                'Para resolver conflitos ou enviar, use “Editar dados locais” e “Enviar edições pendentes” abaixo.';
+                'Pendências fora da seleção permanecem na central. Para resolver conflitos ou enviar, use “Editar dados locais” e “Enviar edições pendentes” abaixo.';
             resultado.append(rodape);
             resultado.hidden = false;
             estado.textContent = 'Comparação concluída sem alterar os dados.';
@@ -381,7 +380,7 @@
                 linha.style.marginBottom = '10px';
                 const rotulo = document.createElement('span');
                 const data = new Date(versao.salvo_em);
-                rotulo.textContent = `${Number.isNaN(data.getTime()) ? 'Data desconhecida' : data.toLocaleString('pt-BR')} — ${versao.turmas.length} turma(s), ${versao.alunos.length} aluno(s). `;
+                rotulo.textContent = `${Number.isNaN(data.getTime()) ? 'Data desconhecida' : data.toLocaleString('pt-BR')} — ${versao.turmas.length} turma(s), ${versao.alunos.length} aluno(s) — ${window.ClasseColeta.descricao(versao)}. `;
                 const botao = document.createElement('button');
                 botao.type = 'button';
                 botao.textContent = 'Restaurar cópia local';
@@ -429,6 +428,7 @@
         finally { bloquear(false); }
     });
 
+    desenharSelecao();
     atualizar().catch(() => { estado.textContent = 'Dados locais protegidos. Clique em “Desbloquear dados locais” acima para consultá-los; o login online continua funcionando.'; });
     atualizarResumoPendencias();
 })();

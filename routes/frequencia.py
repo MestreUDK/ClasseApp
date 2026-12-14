@@ -111,7 +111,7 @@ def get_frequencias_ano(turma_id):
         if not verificar_dono_turma(turma_id):
             return jsonify({'error': 'Acesso negado.'}), 403
         consulta = (supabase.table('frequencia')
-                    .select('turma_id, aluno_id, data, presente, updated_at')
+                    .select('turma_id, aluno_id, data, presente, revision, updated_at')
                     .eq('turma_id', str(turma_id))
                     .gte('data', f'{ano}-01-01')
                     .lte('data', f'{ano}-12-31')

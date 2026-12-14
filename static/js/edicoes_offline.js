@@ -292,7 +292,7 @@
                 if (!registro.id) continue;
                 const opcao = document.createElement('option');
                 opcao.value = String(registro.id);
-                opcao.textContent = registro.nome_completo || registro.nome || String(registro.id);
+                opcao.textContent = tipo === 'turmas' ? `${registro.nome} — ${registro.ano_letivo ?? 'ano não informado'}${registro.arquivada ? ' (arquivada)' : ''}` : (registro.nome_completo || registro.nome || String(registro.id));
                 seletor.append(opcao);
             }
             const formulario = document.createElement('form');

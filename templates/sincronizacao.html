@@ -12,8 +12,8 @@
 </div>
 <section id="comparador-geral" class="notificacoes-painel" data-user-id="{{ notification_user_id }}">
   <h2>🔎 Comparador unificado</h2>
-  <p class="notificacoes-descricao">Diferenças por módulo entre a última cópia baixada e a nuvem. As alterações pendentes são contadas à parte; diferenças na cópia não significam conflito.</p>
-  <button type="button" id="comparador-executar" class="notificacoes-atualizar">Comparar todos os dados</button>
+  <p class="notificacoes-descricao">Diferenças por módulo entre a última cópia baixada e a nuvem. O comparador usa a seleção da cópia baixada. As alterações pendentes de todos os anos são contadas à parte; diferenças na cópia não significam conflito.</p>
+  <button type="button" id="comparador-executar" class="notificacoes-atualizar">Comparar dados da cópia</button>
   <p id="comparador-status" role="status" aria-live="polite"></p>
   <div id="comparador-resultados" aria-live="polite"></div>
 </section>
@@ -32,16 +32,28 @@
 </section>
         <section id="dados-offline" class="notificacoes-painel" data-user-id="{{ notification_user_id }}">
             <h3>📥 Dados locais e edição offline</h3>
-            <p class="notificacoes-descricao">A <strong>cópia baixada</strong> é o ponto de partida. Suas <strong>edições pendentes</strong> ficam guardadas separadamente e não alteram a cópia original até um novo download. A comparação abaixo mostra ambas, para evitar confusão.</p>
+            <p class="notificacoes-descricao">A <strong>cópia baixada</strong> é o ponto de partida. Suas <strong>edições pendentes</strong> ficam guardadas separadamente e não alteram a cópia original até um novo download. A comparação mostra ambas, para evitar confusão.</p>
             <p id="offline-pendencias-resumo" class="notificacoes-descricao" role="status">Consultando alterações locais...</p>
             <div id="offline-pendencias-lista" aria-live="polite"></div>
             <p><a href="/offline" class="notificacoes-atualizar" style="display:inline-block;text-decoration:none">📱 Abrir espaço offline</a> <small>Turmas, alunos, notas e diário, com uma cópia já baixada.</small></p>
             <p id="offline-estado" role="status">Verificando cópia local...</p>
             <progress id="offline-progresso" hidden aria-label="Progresso do download" style="width:100%"></progress>
             <div id="offline-resumo"></div>
-            <label for="offline-ano" class="notificacoes-descricao">Ano letivo da frequência para os relatórios offline:
-                <input id="offline-ano" type="number" min="2000" max="2100" step="1" value="{{ current_year }}" style="max-width:120px;padding:7px;margin-left:6px">
-            </label>
+            <fieldset id="offline-selecao" style="margin-top:12px;padding:12px;border:1px solid currentColor;border-radius:8px">
+                <legend>Selecionar turmas para a próxima cópia</legend>
+                <p class="notificacoes-descricao">Selecione um ou vários anos e turmas, inclusive arquivadas. A nova cópia substitui a atual somente após concluir; as pendências e o histórico ficam preservados.</p>
+                <button type="button" id="offline-catalogo" class="notificacoes-atualizar">Carregar / atualizar lista de turmas</button>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">
+                    <label>Ano <select id="offline-ano" data-atual="{{ current_year }}"><option value="todos">Todos os anos</option></select></label>
+                    <label>Situação <select id="offline-situacao"><option value="ativas">Ativas</option><option value="arquivadas">Arquivadas</option><option value="todas">Todas</option></select></label>
+                    <button type="button" id="offline-marcar" class="notificacoes-atualizar">Marcar visíveis</button>
+                    <button type="button" id="offline-desmarcar" class="notificacoes-atualizar">Limpar seleção</button>
+                </div>
+                <p id="offline-selecao-resumo" role="status">Carregue a lista para escolher as turmas.</p>
+                <div id="offline-turmas-lista" style="display:grid;gap:6px;max-height:300px;overflow:auto"></div>
+                <p><label><input type="checkbox" id="offline-gerais"> Incluir todos os alunos da conta e anotações sem turma (opcional)</label></p>
+                <small>Sem essa opção, apenas os alunos vinculados às turmas selecionadas ou citados em seu diário são baixados. O diário sem turma fica de fora.</small>
+            </fieldset>
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
                 <button type="button" id="offline-baixar" class="notificacoes-atualizar">Baixar da nuvem</button>
                 <button type="button" id="offline-cancelar" class="notificacoes-atualizar" hidden>Cancelar download</button>
@@ -65,7 +77,7 @@
             <div id="offline-dados" hidden style="margin-top:12px"></div>
             <div id="offline-historico" hidden style="margin-top:12px"></div>
             <div id="offline-comparacao" hidden style="margin-top:12px" aria-live="polite"></div>
-            <p class="notificacoes-descricao">As cópias anteriores podem ser restauradas localmente (de 3 a 10, conforme a preferência de histórico). <strong>Comparar</strong> não envia nada e exige internet; <strong>Editar</strong> salva uma pendência no navegador; <strong>Enviar</strong> tenta salvar a pendência na nuvem, verificando a revisão. Nem toda diferença é conflito.</p>
+            <p class="notificacoes-descricao">As cópias anteriores podem ser restauradas localmente (de 3 a 10, conforme a preferência de histórico). A seleção de turmas acompanha cada versão. <strong>Comparar</strong> não envia nada e exige internet; <strong>Editar</strong> salva uma pendência no navegador; <strong>Enviar</strong> tenta salvar a pendência na nuvem, verificando a revisão. Nem toda diferença é conflito.</p>
             <p class="notificacoes-descricao">Atenção: configure e desbloqueie o cofre local para criptografar as cópias, histórico e filas da sua conta. Mantenha a senha de sua conta segura. Exportações JSON e Excel são arquivos não criptografados, portanto guarde-os com cuidado.</p>
         </section>
         <section id="sincronizacao" class="notificacoes-painel" data-user-id="{{ notification_user_id }}">

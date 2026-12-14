@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, request
 from flask_login import login_required, current_user # <-- IMPORTAR
 from utils import supabase
+from uuid import UUID
 from modules.aniversarios import validar_campos_aniversario
 
 alunos_bp = Blueprint('alunos_bp', __name__)
@@ -12,13 +13,18 @@ alunos_bp = Blueprint('alunos_bp', __name__)
 @login_required
 def get_alunos():
     try:
-        # Filtra pelo seu ID
-        data, count = supabase.table('alunos')\
-            .select('*')\
-            .eq('user_id', current_user.id)\
-            .order('nome_completo', desc=False)\
-            .execute()
-        return jsonify(data[1]) 
+        consulta = supabase.table('alunos').select('*').eq('user_id', current_user.id)
+        ids = request.args.get('ids')
+        if ids is not None:
+            try:
+                itens = ids.split(',')
+                if not 1 <= len(itens) <= 100:
+                    raise ValueError()
+                itens = [str(UUID(item)) for item in itens]
+            except (ValueError, TypeError):
+                return jsonify({'error': 'Seleção de alunos inválida.'}), 400
+            consulta = consulta.in_('id', itens)
+        return jsonify(consulta.order('nome_completo', desc=False).execute().data or [])
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

@@ -13,14 +13,24 @@ diario_bp = Blueprint('diario_bp', __name__)
 @login_required
 def get_notas():
     try:
-        # Busca APENAS as suas notas
-        data, count = supabase.table('diario') \
-            .select('*, turmas(nome, ano_letivo), alunos(nome_completo)') \
-            .eq('user_id', current_user.id) \
-            .order('created_at', desc=True) \
-            .execute()
-
-        return jsonify(data[1])
+        consulta = (supabase.table('diario')
+                    .select('*, turmas(nome, ano_letivo), alunos(nome_completo)')
+                    .eq('user_id', current_user.id))
+        turma = request.args.get('turma_id')
+        sem_turma = request.args.get('sem_turma')
+        if turma is not None:
+            try:
+                turma = str(UUID(turma))
+                if sem_turma is not None:
+                    raise ValueError()
+            except ValueError:
+                return jsonify({'error': 'Filtro de diário inválido.'}), 400
+            consulta = consulta.eq('turma_id', turma)
+        elif sem_turma is not None:
+            if sem_turma != '1':
+                return jsonify({'error': 'Filtro de diário inválido.'}), 400
+            consulta = consulta.is_('turma_id', 'null')
+        return jsonify(consulta.order('created_at', desc=True).execute().data or [])
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

@@ -29,6 +29,8 @@
     let frequenciaDrafts = [];
     let view = 'turmas';
     let classFilter = null;
+    const anoFiltro=get('offline-filtro-ano'), situacaoFiltro=get('offline-filtro-situacao');
+    anoFiltro.addEventListener('change',draw);situacaoFiltro.addEventListener('change',draw);
 
     function showError(message) {
         root.hidden = true;
@@ -167,6 +169,7 @@
     }
     function draw() {
         list.replaceChildren();
+        get('offline-filtros-turmas').hidden=view!=='turmas';
         academic.hidden = true;
         if (attendance) attendance.hidden = true;
         if (reports) reports.hidden = true;
@@ -247,6 +250,8 @@
             }
         } else {
             const values = snapshot[view].filter(record =>
+                (view!=='turmas'||((anoFiltro.value==='todos'||String(record.ano_letivo??snapshot.ano_letivo)===anoFiltro.value) &&
+                    (situacaoFiltro.value==='todas'||!!record.arquivada===(situacaoFiltro.value==='arquivadas')))) &&
                 (!classFilter || view !== 'alunos' ||
                     (Array.isArray(snapshot.vinculos) && snapshot.vinculos.some(link =>
                         String(link.turma_id) === String(classFilter) &&
@@ -277,11 +282,14 @@
             showError('Não existe uma cópia local desta conta. Conecte-se, faça login e use Sincronização → Baixar da nuvem antes de utilizar o espaço offline.');
             return;
         }
+        const anos=[...new Set(snapshot.turmas.map(t=>String(t.ano_letivo??snapshot.ano_letivo??'')).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+        const anterior=anoFiltro.value;anoFiltro.replaceChildren(new Option('Todos','todos'),...anos.map(a=>new Option(a,a)));
+        anoFiltro.value=anos.includes(anterior)?anterior:'todos';
         root.hidden = false;
         errorBox.hidden = true;
         const date = new Date(snapshot.salvo_em);
         info.textContent = `Cópia baixada em ${Number.isNaN(date.getTime()) ? 'data desconhecida' : date.toLocaleString('pt-BR')}. ` +
-            'Edições locais não são enviadas automaticamente.';
+            (snapshot.escopo?`Seleção de ${snapshot.escopo.turmas.length} turma(s); anos ${[...new Set(snapshot.escopo.turmas.map(t=>t.ano))].sort().join(', ')}. `:'Cópia anterior ao download seletivo. ') + 'Edições locais não são enviadas automaticamente.';
         draw();
     }
     async function abrirContaOffline(usuarioId) {

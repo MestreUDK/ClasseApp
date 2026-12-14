@@ -1,5 +1,5 @@
 /* Frequência no Espaço offline. Não acessa APIs nem assume ausência como falta.
- * Cada marcação utiliza a revisão da cópia original; conflitos vão para o Perfil.
+ * Cada marcação utiliza a revisão da cópia original; conflitos vão para a Central de Sincronização.
  */
 (() => {
     'use strict';
@@ -50,14 +50,14 @@
             +'Uma chamada sem marcação não significa falta. As alterações são salvas no dispositivo e não são enviadas sem sua confirmação.','muted');
         root.append(aviso);
         if (!Array.isArray(snapshot.vinculos) || !Array.isArray(snapshot.frequencias)) {
-            root.append(criar('p','Baixe novamente a cópia no Perfil para incluir alunos vinculados e histórico anual.','warning'));
+            root.append(criar('p','Baixe novamente a cópia na Central de Sincronização para incluir alunos vinculados e histórico anual.','warning'));
             return;
         }
         const controles=criar('div','','chamada-controles');
         const seletorTurma=document.createElement('select');
         seletorTurma.setAttribute('aria-label','Selecionar turma');
         for (const item of snapshot.turmas) {
-            const option=document.createElement('option');option.value=item.id;option.textContent=item.nome;
+            const option=document.createElement('option');option.value=item.id;option.textContent=`${item.nome} — ${item.ano_letivo ?? snapshot.ano_letivo ?? "?"}${item.arquivada?" (arquivada)":""}`;
             seletorTurma.append(option);
         }
         if (!snapshot.turmas.length) {
@@ -68,7 +68,9 @@
         seletorTurma.addEventListener('change',()=>{turma=seletorTurma.value;desenhar();});
         const inputData=document.createElement('input');inputData.type='date';
         inputData.setAttribute('aria-label','Data da frequência');
-        if (!validDate(data)) data=hoje();
+        const ano=snapshot.escopo?snapshot.escopo.turmas.find(t=>registroId(t.id)===registroId(turma))?.ano:snapshot.ano_letivo;
+        if(Number.isInteger(ano)){inputData.min=`${ano}-01-01`;inputData.max=`${ano}-12-31`;}
+        if (!validDate(data)||Number(data.slice(0,4))!==ano) data=Number(hoje().slice(0,4))===ano?hoje():'';
         inputData.value=data;
         inputData.addEventListener('change',()=>{data=inputData.value;desenhar();});
         const inputBusca=document.createElement('input');inputBusca.type='search';
@@ -87,9 +89,9 @@
         });
         controles.append(seletorTurma,inputData,inputBusca);root.append(controles);
         const status=criar('p','','muted');root.append(status);
-        if (!validDate(data) || Number(data.slice(0,4)) !== snapshot.ano_letivo) {
-            status.textContent=`Escolha uma data do ano ${snapshot.ano_letivo} para usar a cópia baixada. `+
-                'Para outro ano, conecte-se e atualize a cópia no Perfil.';
+        if (!validDate(data) || Number(data.slice(0,4)) !== ano) {
+            status.textContent=`Escolha uma data do ano ${ano} para usar a cópia baixada. `+
+                'Para outro ano, conecte-se e atualize a cópia na Central de Sincronização.';
             return;
         }
         const ids=new Set(snapshot.vinculos.filter(x=>registroId(x.turma_id)===registroId(turma))
@@ -114,7 +116,7 @@
             linha.hidden=!linha.dataset.nome.includes(busca.trim().toLocaleLowerCase('pt-BR'));
             const nome=criar('div','','chamada-nome');
             nome.append(criar('strong',aluno.nome_completo||'Aluno sem nome'));
-            nome.append(criar('small',ultimo?(ultimo.conflito?'Conflito: resolver no Perfil':'Pendente no dispositivo'):
+            nome.append(criar('small',ultimo?(ultimo.conflito?'Conflito: resolver na Central':'Pendente no dispositivo'):
                 (base?'Salva na última cópia':'Ainda não marcada'),ultimo?'pending':'muted'));
             const botoes=criar('div','','chamada-opcoes');
             for(const [valor,rotulo] of [[true,'Presente'],[false,'Falta']]){
@@ -130,7 +132,7 @@
                         await salvarFrequenciaUnica({usuario_id:usuario,dados:{
                             turma_id:turma,aluno_id:aluno.id,data,presente:valor,revision}});
                         document.dispatchEvent(new Event('classeapp:frequencia:gravada'));
-                        status.textContent='Frequência armazenada no dispositivo. Envie pelo Perfil quando houver internet.';
+                        status.textContent='Frequência armazenada no dispositivo. Envie pela Central de Sincronização quando houver internet.';
                         await desenhar();
                     }catch(e){status.textContent='Não foi possível salvar a marcação: '+(e.message||'erro local');
                         botoes.querySelectorAll('button').forEach(b=>b.disabled=false);}

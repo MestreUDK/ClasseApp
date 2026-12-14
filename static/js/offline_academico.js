@@ -25,7 +25,8 @@
     const idDeEdicao = () => (crypto.randomUUID ? crypto.randomUUID() :
         `${Date.now()}-${Math.random()}`);
     const nomeAluno = (snapshot, id) => snapshot.alunos.find(a => String(a.id) === String(id))?.nome_completo || 'Aluno';
-    const nomeTurma = (snapshot, id) => snapshot.turmas.find(t => String(t.id) === String(id))?.nome || 'Turma';
+    const rotuloTurma=t=>`${t.nome} — ${t.ano_letivo??'ano não informado'}${t.arquivada?' (arquivada)':''}`;
+    const nomeTurma = (snapshot, id) => {const t=snapshot.turmas.find(t=>String(t.id)===String(id));return t?rotuloTurma(t):'Turma fora da cópia';};
     const chaveNota = (conta, avId, alunoId) => `${conta}:nota:${avId}:${alunoId}`;
     const chaveDiario = (conta, id) => `${conta}:diario:${id}`;
 
@@ -64,7 +65,7 @@
             const peso = campo('Peso da avaliação', '2', 'number');
             peso.input.required = true; peso.input.min = '0.01'; peso.input.max = '100'; peso.input.step = '0.01';
             const turma = document.createElement('select');
-            snapshot.turmas.forEach(t => turma.append(new Option(t.nome, String(t.id))));
+            snapshot.turmas.forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
             const turmaRotulo = elemento('label'); turmaRotulo.append(elemento('span', 'Turma'), turma);
             const tipo = document.createElement('select');
             [['avaliacao','Avaliação'],['bimestre','Bimestre'],['trimestre','Trimestre'],['semestre','Semestre']]
@@ -372,7 +373,7 @@
             const conteudo = campo('Conteúdo', '', 'textarea');
             const turma = document.createElement('select');
             turma.append(new Option('Sem turma vinculada', ''));
-            snapshot.turmas.forEach(t => turma.append(new Option(t.nome, String(t.id))));
+            snapshot.turmas.forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
             const turmaRotulo = elemento('label'); turmaRotulo.append(elemento('span', 'Turma'), turma);
             const aluno = document.createElement('select');
             aluno.append(new Option('Sem aluno vinculado', ''));

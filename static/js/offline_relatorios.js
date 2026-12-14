@@ -22,10 +22,12 @@
     function montarDados(snapshot, pendentes = [], frequenciasPendentes = [], turmasPendentes = []) {
         if (!snapshot || !Array.isArray(snapshot.vinculos) || !Array.isArray(snapshot.avaliacoes) ||
             !Array.isArray(snapshot.notas) || !Array.isArray(snapshot.frequencias) ||
-            !Number.isInteger(snapshot.ano_letivo)) {
+            !(snapshot.escopo || Number.isInteger(snapshot.ano_letivo))) {
             throw new Error('Esta cópia não contém o histórico de frequência anual. Baixe uma cópia atualizada no Perfil.');
         }
         const ano = snapshot.ano_letivo;
+        const anos = snapshot.escopo ? new Map(snapshot.escopo.turmas.map(t=>[id(t.id),t.ano])) : null;
+        const anoDaTurma = turmaId => anos ? anos.get(id(turmaId)) : ano;
         const porTipo = tipo => pendentes.filter(p => p.tipo === tipo);
         const avExcluidas = new Set(porTipo('avaliacao_excluir').map(p => id(p.id)));
         const avaliacoes = new Map(snapshot.avaliacoes.map(av => [id(av.id), {...av}]));
@@ -59,7 +61,7 @@
         // Registros mais recentes da cópia prevalecem para mesmo aluno/data.
         for (const chamada of [...snapshot.frequencias].sort((a,b) =>
             String(a.updated_at || '').localeCompare(String(b.updated_at || '')))) {
-            if (!isDateInYear(chamada.data, ano) || !chamada.data ||
+            if (!isDateInYear(chamada.data, anoDaTurma(chamada.turma_id)) || !chamada.data ||
                 typeof chamada.presente !== 'boolean') continue;
             frequencias.set(`${id(chamada.turma_id)}:${id(chamada.aluno_id)}:${chamada.data}`, chamada);
         }
@@ -67,7 +69,7 @@
         for (const op of [...frequenciasPendentes].sort((a,b) =>
             String(a.criado_em || '').localeCompare(String(b.criado_em || '')))) {
             const chamada = op.dados;
-            if (!chamada || !String(chamada.data || '').startsWith(`${ano}-`) ||
+            if (!chamada || !String(chamada.data || '').startsWith(`${anoDaTurma(chamada.turma_id)}-`) ||
                 typeof chamada.presente !== 'boolean') continue;
             frequencias.set(`${id(chamada.turma_id)}:${id(chamada.aluno_id)}:${chamada.data}`,
                 {...chamada, _pendente: true});
@@ -81,7 +83,7 @@
                     id:op.id, _pendente:true});
             }
         }
-        return {ano, turmas, alunos, avaliacoes:[...avaliacoes.values()], notas,
+        return {ano, anos, turmas, alunos, avaliacoes:[...avaliacoes.values()], notas,
             frequencias:[...frequencias.values()], diario:[...diario.values()],
             vinculos:snapshot.vinculos, salvamento:snapshot.salvo_em, alteracoesLocais:pendentes.length + turmasPendentes.length + frequenciasPendentes.length,
             chamadasLocais:frequenciasLocais, possuiConflitos:[...pendentes, ...turmasPendentes, ...frequenciasPendentes]
@@ -139,12 +141,14 @@
     function montarRelatorio(dados, turmaId) {
         const turma = dados.turmas.find(t => id(t.id) === id(turmaId));
         if (!turma) throw new Error('Turma indisponível na cópia local.');
+        const ano=dados.anos?dados.anos.get(id(turmaId)):dados.ano;
+        if(!Number.isInteger(ano)) throw new Error('Ano não disponível na cópia.');
         const alunosIds = new Set((dados.vinculos || []).filter(v => id(v.turma_id) === id(turmaId))
             .map(v => id(v.aluno_id)));
         const alunos = dados.alunos.filter(a => alunosIds.has(id(a.id)))
             .sort((a,b) => String(a.nome_completo || '').localeCompare(String(b.nome_completo || ''), 'pt-BR'));
         const avaliacoes = dados.avaliacoes.filter(av => id(av.turma_id) === id(turmaId) &&
-            isDateInYear(av.data, dados.ano));
+            isDateInYear(av.data, ano));
         const presencas = new Map();
         for (const f of dados.frequencias) {
             if (id(f.turma_id) !== id(turmaId) || !alunosIds.has(id(f.aluno_id))) continue;
@@ -162,11 +166,11 @@
                 rendimento, presencas:p, faltas:f, percentual, situacao};
         });
         const diario = dados.diario.filter(d => id(d.turma_id) === id(turmaId) &&
-            isDateInYear(d.data_referencia, dados.ano))
+            isDateInYear(d.data_referencia, ano))
             .sort((a,b) => String(a.data_referencia || '').localeCompare(String(b.data_referencia || '')));
         const disciplina = Array.isArray(turma.disciplinas) ? turma.disciplinas[0] : turma.disciplinas;
         return {turma:turma.nome || 'Turma', componente:disciplina?.nome || 'Não informado',
-            ano:dados.ano, linhas, diario, alunos, avaliacoes, alteracoesLocais:dados.alteracoesLocais,
+            ano, linhas, diario, alunos, avaliacoes, alteracoesLocais:dados.alteracoesLocais,
             possuiConflitos:dados.possuiConflitos, salvamento:dados.salvamento};
     }
 
@@ -312,7 +316,7 @@
         const area=document.getElementById('offline-relatorios');
         if(!area)return;
         area.replaceChildren();
-        if(!Array.isArray(snapshot.frequencias) || !Number.isInteger(snapshot.ano_letivo)) {
+        if(!Array.isArray(snapshot.frequencias) || !(snapshot.escopo || Number.isInteger(snapshot.ano_letivo))) {
             area.append(document.createTextNode('Baixe novamente os dados no Perfil para incluir as frequências do ano letivo e habilitar os relatórios offline.'));
             return;
         }
@@ -323,7 +327,7 @@
         dados.vinculos=snapshot.vinculos;
         const label=document.createElement('label');label.textContent='Turma para o relatório';
         const selector=document.createElement('select');
-        dados.turmas.forEach(t=>selector.append(new Option(t.nome,id(t.id))));
+        dados.turmas.forEach(t=>selector.append(new Option(`${t.nome} — ${dados.anos?.get(id(t.id)) ?? dados.ano}${t.arquivada?" (arquivada)":""}`,id(t.id))));
         label.append(selector);area.append(label);
         const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');area.append(status);
         const buttons=document.createElement('div');buttons.className='toolbar';
@@ -375,7 +379,8 @@
             }catch(error){console.error(error);status.textContent='Erro ao exportar: '+error.message;}
             finally{exportar.disabled=false;preview.disabled=false;}
         });
-        update();
+        if(dados.turmas.length) update();
+        else {preview.disabled=true;exportar.disabled=true;status.textContent="Nenhuma turma nesta cópia.";}
     }
     const api={render, montarDados, montarRelatorio, calcularRendimento, gerarXlsx};
     if(typeof window !== 'undefined') window.ClasseRelatoriosOffline=api;
