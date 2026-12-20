@@ -76,6 +76,12 @@
                 </div>
             </div>
 
+            <p id="aviso-soma-atividades" style="color:var(--text-sec); font-size:0.9em;">
+                Os pontos dos itens de uma mesma avaliação são somados.
+                Cadastre, por exemplo, duas atividades de 5 pontos para uma avaliação de 10.
+                Se a soma das notas máximas exceder 10, o total será convertido proporcionalmente.
+            </p>
+
             <div id="box-modo-recuperacao" hidden>
                 <label for="recuperacao_modo">Como aplicar a recuperação:</label>
                 <select id="recuperacao_modo">
@@ -107,6 +113,7 @@
     <div class="card-form" style="margin-top:22px;">
         <h2>Prévia do rendimento e das recuperações</h2>
         <p style="color:var(--text-sec); font-size:0.9em;">
+            Cada avaliação soma os pontos dos itens lançados. Itens em branco mantêm a nota parcial.
             As notas originais permanecem no banco. Os valores com REC são
             calculados apenas para o rendimento, usando pesos anuais 2, 3, 2 e 3.
             A média anual só aparece após todas as quatro avaliações estarem completas.

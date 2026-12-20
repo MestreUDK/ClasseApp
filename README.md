@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.32.1.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.32.2` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -244,3 +244,17 @@ cria uma disciplina própria com nome, cor e descrição da original.
 Os dados da disciplina existente na conta de destino são preservados.
 Turmas sem disciplina permanecem sem vínculo. Cópias anteriores permanecem
 inalteradas e podem receber a disciplina pela edição normal da turma.
+
+### Soma das atividades (v2.2.32.2)
+
+Execute o SQL separado `ClasseApp-v2.2.32.2-Supabase-soma-atividades.sql` após a
+migração da disciplina, antes de publicar a atualização. O SQL ajusta a consulta por código.
+As atividades regulares do tipo Avaliação são somadas: 5 + em branco = 5 (parcial),
+5 + 0 = 5 (completa), 5 + 4 = 9. Se o total máximo de todos os itens supera 10,
+a soma é convertida proporcionalmente à escala de 0 a 10; se o máximo é menor ou
+igual a 10, os pontos são mantidos. Nenhum lançamento fica alterado no banco.
+Pesos individuais continuam armazenados para compatibilidade e para bimestre,
+trimestre e semestre, que mantêm a média ponderada anterior. Os pesos anuais
+2/3/2/3, recuperação automática/manual e critérios de aprovação não mudam.
+Os resumos compartilhados exibem notas originais e recuperações separadas.
+Recarregue o PWA online após atualizar para receber a nova lógica offline.

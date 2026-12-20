@@ -76,6 +76,24 @@ class TestarMapaFinal(unittest.TestCase):
         self.assertTrue(mapa['N9'].value.startswith('=IF(OR(COUNT('))
         self.assertIn('G3', mapa['N9'].value)
 
+    def test_mapa_exporta_soma_parcial_e_completa(self):
+        self.avaliacoes[3]['nota_maxima'] = 5
+        self.avaliacoes.append(dict(avaliacao('tarefa4', 4), nota_maxima=5))
+        self.notas['aluno-1']['a4'] = 5
+        self.notas['aluno-2']['a4'] = 5
+        self.notas['aluno-2']['tarefa4'] = 4
+        livro, mapa = self.gerar()
+        memoria = livro['Memória de Cálculo']
+        self.assertEqual((mapa['G8'].value, mapa['G9'].value), (5,9))
+        self.assertEqual((memoria['G2'].value, memoria['G3'].value), ('NÃO','SIM'))
+        self.assertEqual((memoria['F2'].value, memoria['F3'].value), (5,9))
+        self.assertIn('G2', mapa['N8'].value)
+        self.assertIn('*3', mapa['L9'].value)
+        dados = BytesIO()
+        livro.save(dados)
+        reaberto = load_workbook(BytesIO(dados.getvalue()))
+        self.assertEqual(reaberto['Mapa Final']['G9'].value,9)
+
     def test_contagem_frequencia_por_data_com_ultima_atualizacao(self):
         dados = self.frequencias + [
             {'aluno_id': 'aluno-1', 'data': '2026-01-11', 'presente': True,

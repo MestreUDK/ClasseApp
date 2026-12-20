@@ -11,6 +11,7 @@ def buscar_alunos_compartilhados(registros):
 def nome_periodo_compartilhado(periodo_tipo, periodo_numero):
     mapa = {
         "avaliacao": "Avaliação",
+        "recuperacao": "Recuperação",
         "bimestre": "Bimestre",
         "trimestre": "Trimestre",
         "semestre": "Semestre"

@@ -82,15 +82,20 @@
             [['automatico','Automático'],['manual','Manual']].forEach(([k,v])=>modo.append(new Option(v,k)));
             const modoRotulo=elemento('label');modoRotulo.append(elemento('span','Modo de recuperação'),modo);
             const aviso = elemento('p','No modo recuperação, use o período 1 para a 1ª recuperação ou 2 para a 2ª; não há peso próprio.','muted');
+            const avisoSoma = elemento('p','Some os pontos das atividades do mesmo período. Se o máximo total exceder 10, a soma é convertida proporcionalmente.','muted');
             const ajustar = () => {
                 const recuperacao=categoria.value==='recuperacao';
-                modoRotulo.hidden=!recuperacao;aviso.hidden=!recuperacao;
-                peso.label.hidden=recuperacao;
                 if (recuperacao) {tipo.value='avaliacao';peso.input.value='1';}
+                tipo.disabled=recuperacao;
+                const soma=!recuperacao && tipo.value==='avaliacao';
+                modoRotulo.hidden=!recuperacao;aviso.hidden=!recuperacao;
+                peso.label.hidden=recuperacao || soma;
+                avisoSoma.hidden=!soma;
             };
             categoria.addEventListener('change',ajustar);
+            tipo.addEventListener('change',ajustar);
             form.append(nome.label,turmaRotulo,data.label,tipoRotulo,numero.label,
-                catRotulo,notaMax.label,peso.label,modoRotulo,aviso);
+                catRotulo,notaMax.label,peso.label,modoRotulo,aviso,avisoSoma);
             ajustar();
             const salvar = elemento('button','Salvar avaliação no dispositivo');salvar.type='submit';
             const cancelar=elemento('button','Cancelar');cancelar.type='button';

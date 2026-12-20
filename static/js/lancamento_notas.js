@@ -89,7 +89,7 @@ async function carregarDados() {
                 <span class="tag-av">Nota máxima: ${escapeHTML(avaliacaoAtual.nota_maxima)}</span>
                 <span class="tag-av">${eRecuperacao()
                     ? 'Sem peso próprio · usa o peso da avaliação recuperada'
-                    : `Peso: ${escapeHTML(avaliacaoAtual.peso)}`}</span>
+                    : avaliacaoAtual.periodo_tipo === 'avaliacao' ? 'Soma de pontos da avaliação' : `Peso: ${escapeHTML(avaliacaoAtual.peso)}`}</span>
             </div>`;
 
         els.opcoes.hidden = !eRecuperacao();

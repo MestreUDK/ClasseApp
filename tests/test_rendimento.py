@@ -5,7 +5,7 @@ Executar na raiz do projeto: python -m unittest discover -s tests
 
 import unittest
 
-from modules.rendimento import calcular_rendimento
+from modules.rendimento import calcular_rendimento, media_atividades
 
 
 def avaliacao(nome, numero, categoria='prova', peso=None, nota_maxima=10):
@@ -89,8 +89,44 @@ class TestarRecuperacoes(unittest.TestCase):
     def test_atividades_modulares_nao_duplicam_peso_oficial(self):
         self.avs.append(avaliacao('trabalho1', 1, 'trabalho', peso=1))
         r = self.calcular(a1=8, trabalho1=2, a2=6, a3=6, a4=6)
-        self.assertEqual(r['periodos'][1]['efetiva'], 6)
-        self.assertEqual(r['media_anual'], 6)
+        self.assertEqual(r['periodos'][1]['efetiva'], 5)
+        self.assertEqual(r['media_anual'], 5.8)
+
+    def test_soma_atividades_e_parcial(self):
+        self.avs[3]['nota_maxima'] = 5
+        self.avs.append(avaliacao('tarefa4', 4, 'trabalho', peso=99, nota_maxima=5))
+        for valores, nota, lancadas, completo in [
+            ({}, None, 0, False),
+            ({'a4': 5}, 5, 1, False),
+            ({'a4': 5, 'tarefa4': 0}, 5, 2, True),
+            ({'a4': 5, 'tarefa4': 4}, 9, 2, True),
+            ({'a4': 5, 'tarefa4': 5}, 10, 2, True),
+            ({'a4': 0, 'tarefa4': None}, 0, 1, False),
+        ]:
+            r = self.calcular(a1=10, a2=10, a3=10, **valores)
+            p4 = r['periodos'][4]
+            self.assertEqual((p4['original'], p4['lancadas'], p4['completo']),
+                             (nota, lancadas, completo))
+            self.assertEqual(r['media_anual'], (70 + 3*nota)/10 if completo else None)
+
+    def test_total_maximo_maior_que_dez_considera_itens_em_branco(self):
+        avs = [avaliacao('a', 1, nota_maxima=10), avaliacao('b', 1, nota_maxima=10)]
+        self.assertEqual(media_atividades(avs, {'a': 10})[0], 5)
+        self.assertEqual(media_atividades(avs, {'a': 10, 'b': 6})[0], 8)
+
+    def test_outros_periodos_preservam_media_ponderada(self):
+        for tipo in ('bimestre', 'trimestre', 'semestre'):
+            avs = [dict(avaliacao('a', 1, peso=2, nota_maxima=5), periodo_tipo=tipo),
+                   dict(avaliacao('b', 1, peso=1, nota_maxima=5), periodo_tipo=tipo)]
+            self.assertEqual(media_atividades(avs, {'a': 5, 'b': 2})[0], 8)
+
+    def test_recuperacao_usa_nota_ja_somada(self):
+        self.avs[3]['nota_maxima'] = 5
+        self.avs.append(avaliacao('tarefa4', 4, 'trabalho', nota_maxima=5))
+        r = self.calcular(a1=7,a2=8,a3=4,a4=2,tarefa4=1,r2=9)
+        self.assertEqual(r['periodos'][4]['original'], 3)
+        self.assertEqual(r['periodos'][4]['efetiva'], 9)
+        self.assertEqual(r['recuperacoes'][2]['alvo'], 4)
 
     def test_modo_manual_pode_escolher_primeira_com_duas_vermelhas(self):
         self.avs[4]['recuperacao_modo'] = 'manual'

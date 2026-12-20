@@ -198,6 +198,9 @@ function renderizarNotas(periodos) {
 
     els.secaoNotas.style.display = 'block';
     els.listaNotas.innerHTML = '';
+    const aviso = document.createElement('p');
+    aviso.textContent = 'Notas originais por período. Recuperações aparecem separadamente.';
+    els.listaNotas.appendChild(aviso);
 
     periodos.forEach(periodo => {
         const div = document.createElement('div');
@@ -216,7 +219,7 @@ function renderizarNotas(periodos) {
                     <tr>
                         <th>Aluno</th>
                         <th class="center">Notas</th>
-                        <th class="center">Média</th>
+                        <th class="center">Nota / média</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -227,7 +230,7 @@ function renderizarNotas(periodos) {
                                 ${escapeHTML(aluno.total_lancadas)}/${escapeHTML(aluno.total_avaliacoes)}
                             </td>
                             <td class="center">
-                                ${escapeHTML(aluno.media ?? '-')}
+                                ${escapeHTML(aluno.media ?? '-')}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ' (parcial)' : ''}
                             </td>
                         </tr>
                     `).join('')}

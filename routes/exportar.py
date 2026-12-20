@@ -443,7 +443,7 @@ def exportar_notas_excel(turma_id):
             cabecalho = ['Aluno'] + [
                 f"{av['nome']} / {av.get('nota_maxima') or 10}"
                 for av in grupo
-            ] + ['Notas lançadas', 'Média efetiva']
+            ] + ['Notas lançadas', 'Nota efetiva' if periodo['periodo_tipo'] == 'avaliacao' else 'Média efetiva']
             ws.append([_celula_segura(item) for item in cabecalho])
             for aluno in alunos:
                 aluno_id = aluno['id']
@@ -455,12 +455,13 @@ def exportar_notas_excel(turma_id):
                 ws.append(linha)
             ws.append([])
             ws.append(['Detalhes das avaliações'])
-            ws.append(['Nome', 'Categoria', 'Data', 'Nota máxima', 'Peso'])
+            somatorio = periodo['periodo_tipo'] == 'avaliacao'
+            ws.append(['Nome', 'Categoria', 'Data', 'Nota máxima', 'Cálculo' if somatorio else 'Peso'])
             for av in grupo:
                 ws.append([
                     _celula_segura(av.get('nome')),
                     av.get('categoria') or '', av.get('data') or '',
-                    av.get('nota_maxima'), av.get('peso'),
+                    av.get('nota_maxima'), 'Soma de pontos' if somatorio else av.get('peso'),
                 ])
             ws.freeze_panes = 'B2'
             estilizar_cabecalho_excel(ws, '6610f2')

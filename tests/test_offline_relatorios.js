@@ -57,3 +57,26 @@ assert.equal(Buffer.from(xlsx.subarray(0,4)).toString('hex'),'504b0304');
 assert.ok(xlsx.byteLength>5000);
 // O teste verifica o XLSX em memória, sem depender de um diretório local.
 console.log('OK: 17 cenários de cálculo e exportação offline. XLSX',xlsx.length,'bytes');
+
+const itens = [
+    {id:'v1',periodo_tipo:'avaliacao',periodo_numero:4,categoria:'prova',nota_maxima:5,peso:1},
+    {id:'v2',periodo_tipo:'avaliacao',periodo_numero:4,categoria:'trabalho',nota_maxima:5,peso:99}
+];
+const calcular = (avs, v1, v2) => reports.calcularRendimento('a', avs,
+    new Map([['v1:a',{valor:v1}],['v2:a',{valor:v2}]]));
+for (const [v1,v2,esperado,lancadas,completo] of [
+    [null,null,null,0,false], [5,null,5,1,false], [5,0,5,2,true],
+    [5,4,9,2,true],[5,5,10,2,true],[0,null,0,1,false]
+]) {
+    const p=calcular(itens,v1,v2).periodos[4];
+    assert.equal(p.original,esperado);
+    assert.equal(p.lancadas,lancadas);
+    assert.equal(p.completo,completo);
+}
+const maiores=itens.map(a=>({...a,nota_maxima:10}));
+assert.equal(calcular(maiores,10,null).periodos[4].original,5);
+assert.equal(calcular(maiores,10,6).periodos[4].original,8);
+assert.equal(calcular([itens[0]],5,null).periodos[4].original,5);
+console.log('OK: somas, zero, pendências e conversão do máximo total');
+const decimais=itens.map(a=>({...a,nota_maxima:20}));
+assert.equal(calcular(decimais,4.8,4.9).periodos[4].original,2.43);

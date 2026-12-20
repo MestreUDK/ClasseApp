@@ -38,13 +38,28 @@ def nota_normalizada(nota, avaliacao):
 
 
 def media_atividades(avaliacoes, notas_do_aluno):
-    """Retorna (média Decimal, total lançado, total esperado).
+    """Nota do período, lançamentos e quantidade de atividades regulares.
 
-    O peso individual vale apenas DENTRO do período. Recuperações nunca
-    entram nessa média.
+    Avaliação: soma dos pontos na escala de 10. Se o máximo cadastrado
+    ultrapassa 10, converte a soma usando o máximo de TODOS os itens.
+    Bimestre, trimestre e semestre mantêm a média ponderada anterior.
     """
     regulares = [av for av in avaliacoes
                 if av.get('categoria') != 'recuperacao']
+    if regulares and (regulares[0].get('periodo_tipo') or 'avaliacao') == 'avaliacao':
+        soma, maxima_total, lancadas = Decimal(0), Decimal(0), 0
+        for av in regulares:
+            maxima = _numero(av.get('nota_maxima'), Decimal(10))
+            if maxima <= 0:
+                continue
+            maxima_total += maxima
+            valor = _numero(notas_do_aluno.get(av['id']))
+            if valor is not None:
+                soma += valor
+                lancadas += 1
+        return (soma * Decimal(10) / max(Decimal(10), maxima_total)
+                if lancadas else None, lancadas, len(regulares))
+
     soma, pesos, lancadas = Decimal(0), Decimal(0), 0
     for av in regulares:
         valor = nota_normalizada(notas_do_aluno.get(av['id']), av)

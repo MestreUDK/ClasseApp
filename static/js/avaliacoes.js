@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     els.cancelar.addEventListener('click', limparEdicao);
     els.inputCategoria.addEventListener('change', atualizarCamposCategoria);
     els.inputPeriodoNumero.addEventListener('change', atualizarPesoSugerido);
-    els.inputPeriodoTipo.addEventListener('change', atualizarPesoSugerido);
+    els.inputPeriodoTipo.addEventListener('change', atualizarCamposCategoria);
     els.atualizarRendimento.addEventListener('click', carregarRendimento);
     atualizarPesoSugerido();
     atualizarCamposCategoria();
@@ -145,6 +145,14 @@ async function carregarAvaliacoes() {
                         : escapeHTML(nomePeriodo(primeira.periodo_tipo, primeira.periodo_numero))}
                 </h3>
             `;
+            if (primeira.categoria !== 'recuperacao' && primeira.periodo_tipo === 'avaliacao') {
+                const maximo = grupo.reduce((total, av) => total + Number(av.nota_maxima ?? 10), 0);
+                const aviso = document.createElement('p');
+                aviso.className = 'rec-origem';
+                aviso.textContent = `Total máximo: ${mostrarNota(maximo)} pontos` +
+                    (maximo > 10 ? ' · soma convertida para 10' : '');
+                section.appendChild(aviso);
+            }
 
             grupo.forEach(av => {
                 section.appendChild(criarCardAvaliacao(av));
@@ -193,7 +201,7 @@ function criarCardAvaliacao(av) {
                     <span class="tag-av">${escapeHTML(nomeCategoria(av.categoria))}</span>
                     <span class="tag-av">Data: ${escapeHTML(formatarData(av.data))}</span>
                     <span class="tag-av">Nota máx.: ${escapeHTML(av.nota_maxima)}</span>
-                    ${av.categoria === 'recuperacao' ? `<span class="tag-av">Sem peso próprio · ${av.recuperacao_modo === 'manual' ? 'Manual' : 'Automático'}</span>` : `<span class="tag-av">Peso: ${escapeHTML(av.peso)}</span>`}
+                    ${av.categoria === 'recuperacao' ? `<span class="tag-av">Sem peso próprio · ${av.recuperacao_modo === 'manual' ? 'Manual' : 'Automático'}</span>` : av.periodo_tipo === 'avaliacao' ? '<span class="tag-av">Soma de pontos</span>' : `<span class="tag-av">Peso: ${escapeHTML(av.peso)}</span>`}
                     <span class="tag-av">Média: ${av.media_turma ?? '-'}</span>
                     <span class="tag-av">Notas: ${av.total_notas_lancadas || 0}</span>
                 </div>
@@ -326,8 +334,10 @@ function atualizarPesoSugerido() {
 
 function atualizarCamposCategoria() {
     const recuperacao = els.inputCategoria.value === 'recuperacao';
-    els.boxPeso.hidden = recuperacao;
-    els.boxPeso.style.display = recuperacao ? 'none' : '';
+    const soma = !recuperacao && els.inputPeriodoTipo.value === 'avaliacao';
+    els.boxPeso.hidden = recuperacao || soma;
+    els.boxPeso.style.display = recuperacao || soma ? 'none' : '';
+    document.getElementById('aviso-soma-atividades').hidden = !soma;
     els.avisoRecuperacao.hidden = !recuperacao;
     els.boxModoRecuperacao.hidden = !recuperacao;
     if (recuperacao) {
@@ -367,6 +377,7 @@ async function carregarRendimento() {
                 const principal = mostrarNota(p.efetiva);
                 return `<td class="${p.recuperada ? 'rec-aplicada' : ''}">
                     ${principal}
+                    ${!p.completo && p.total_atividades > 0 ? `<span class="rec-origem">Parcial · ${p.lancadas}/${p.total_atividades}</span>` : ''}
                     ${p.recuperada ? `<span class="rec-origem">Antes: ${mostrarNota(p.original)}</span>` : ''}
                 </td>`;
             });

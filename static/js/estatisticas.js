@@ -292,7 +292,9 @@ function renderizarNotas(notas) {
         section.className = 'periodo-notas';
 
         const avaliacoesTexto = periodo.avaliacoes
-            .map(av => `${av.nome} (peso ${av.peso || 1})`)
+            .map(av => periodo.periodo_tipo === 'avaliacao'
+                ? `${av.nome} (${av.nota_maxima ?? 10} pontos)`
+                : `${av.nome} (peso ${av.peso || 1})`)
             .join(' • ');
 
         section.innerHTML = `
@@ -317,7 +319,7 @@ function renderizarNotas(notas) {
                     <tr>
                         <th>Aluno</th>
                         <th class="center">Notas</th>
-                        <th class="center">Média</th>
+                        <th class="center">${periodo.periodo_tipo === 'avaliacao' ? 'Nota do período' : 'Média'}</th>
                     </tr>
                 </thead>
 
@@ -360,7 +362,7 @@ function criarLinhaNota(aluno) {
             </td>
 
             <td class="center media-nota" style="${corMedia}">
-                ${media ?? '-'}${detalheRecuperacao}
+                ${media ?? '-'}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ' <small>(parcial)</small>' : ''}${detalheRecuperacao}
             </td>
         </tr>
     `;

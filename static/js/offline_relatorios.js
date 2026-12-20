@@ -11,7 +11,13 @@
     const id = valor => String(valor ?? '');
     const numero = valor => valor === null || valor === undefined || valor === '' ||
         typeof valor === 'boolean' || !Number.isFinite(Number(valor)) ? null : Number(valor);
-    const arredondar = valor => valor === null ? null : Math.round((valor + Number.EPSILON) * 100) / 100;
+    // Compensa a imprecisão binária nos empates de arredondamento (ex.: 2,425),
+    // mantendo o mesmo arredondamento decimal da versão online.
+    const arredondar = valor => {
+        if (valor === null) return null;
+        const centavos = valor * 100;
+        return Math.round(centavos + Number.EPSILON * Math.max(1, Math.abs(centavos)) * 8) / 100;
+    };
     const normalizar = (valor, avaliacao) => {
         const nota = numero(valor);
         const maxima = numero(avaliacao.nota_maxima ?? 10);
@@ -95,15 +101,16 @@
         for (const n of [1,2,3,4]) {
             const atividades = avaliacoes.filter(a => a.periodo_tipo === 'avaliacao' &&
                 a.categoria !== 'recuperacao' && Number(a.periodo_numero) === n);
-            let soma = 0, pesoTotal = 0, lancadas = 0;
+            let soma = 0, maximaTotal = 0, lancadas = 0;
             for (const av of atividades) {
-                const nota = notas.get(`${id(av.id)}:${id(alunoId)}`)?.valor;
-                const valor = normalizar(nota, av);
-                const peso = numero(av.peso ?? 1);
-                if (valor === null || peso === null || peso <= 0) continue;
-                soma += valor * peso; pesoTotal += peso; lancadas++;
+                const maxima = numero(av.nota_maxima) ?? 10;
+                if (maxima <= 0) continue;
+                maximaTotal += maxima;
+                const valor = numero(notas.get(`${id(av.id)}:${id(alunoId)}`)?.valor);
+                if (valor === null) continue;
+                soma += valor; lancadas++;
             }
-            const original = pesoTotal ? soma / pesoTotal : null;
+            const original = lancadas ? soma * 10 / Math.max(10, maximaTotal) : null;
             periodos[n] = {original:arredondar(original), efetiva:arredondar(original),
                 valor:original, completo:atividades.length > 0 && lancadas === atividades.length,
                 atividades:atividades.length, lancadas};
