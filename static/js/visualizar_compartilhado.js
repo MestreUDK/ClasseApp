@@ -82,6 +82,7 @@ function renderizarCompartilhamento(dados) {
     els.tags.innerHTML = '';
 
     adicionarTag('Turma');
+    if (turma.disciplina_nome) adicionarTag(turma.disciplina_nome);
 
     if (comp.compartilhar_alunos) adicionarTag('Alunos');
     if (comp.compartilhar_frequencia) adicionarTag('Frequência');

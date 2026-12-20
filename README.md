@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.32.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.32.1.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -228,7 +228,19 @@ rótulos numéricos e o diário omite o nome vinculado. Revise os textos livres 
 pois títulos, descrições e anotações podem conter nomes. A validade usa o horário de Belém.
 
 Uma cópia por conta e código fica registrada no histórico. A cópia mantém o ano original e cria
-uma turma ativa sem disciplina vinculada. Para importar notas ou frequência é preciso importar
+uma turma ativa. Na v2.2.32.1 original, a disciplina ficava sem vínculo. Para importar notas ou frequência é preciso importar
 também os alunos. O cadastro copiado inclui nome e aniversário, sem matrícula, telefone, e-mail
 ou observações. Sem importar alunos, as anotações do diário ficam sem vínculo individual.
 A exclusão do código remove o histórico desse código e preserva as turmas copiadas.
+
+
+### Correção da cópia de disciplina (v2.2.32.1.1)
+
+Após o SQL da v2.2.32.1, execute `ClasseApp-v2.2.32.1.1-Supabase-disciplina.sql`
+antes do deploy. A disciplina vinculada à turma passa a ser incluída na cópia,
+mesmo quando apenas a turma é selecionada. Reutiliza uma disciplina da conta
+de destino com o mesmo nome (desconsiderando caixa e espaços externos) ou
+cria uma disciplina própria com nome, cor e descrição da original.
+Os dados da disciplina existente na conta de destino são preservados.
+Turmas sem disciplina permanecem sem vínculo. Cópias anteriores permanecem
+inalteradas e podem receber a disciplina pela edição normal da turma.
