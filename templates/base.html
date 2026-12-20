@@ -7,7 +7,7 @@
 
     <meta 
         name="viewport" 
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     >
 
     <title>{% block title %}Classe App{% endblock %}</title>
@@ -63,7 +63,8 @@
 
 <body>
 
-    <nav>
+    <a class="skip-link" href="#conteudo-principal">Ir para o conteúdo</a>
+    <nav aria-label="Navegação principal">
         <div class="links">
 
             <a href="/">
@@ -151,7 +152,7 @@
                 <span>Relatórios</span>
             </a>
 
-            <a href="/compartilhado">
+            <a href="/compartilhado" aria-label="Compartilhado">
                 <svg 
                     viewBox="0 0 24 24" 
                     fill="none" 
@@ -164,7 +165,7 @@
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                 </svg>
 
-                <span>Compartilhado</span>
+                <span class="nav-label-full">Compartilhado</span><span class="nav-label-short" aria-hidden="true">Compart.</span>
             </a>
 
         </div>
@@ -174,18 +175,19 @@
             <form action="/search" method="GET">
                 <input 
                     type="search" 
-                    name="q" 
+                    name="q"
+                    aria-label="Buscar no ClasseApp"
                     placeholder="Buscar..."
                     value="{{ query if query else '' }}"
                 >
 
-                <button type="submit">
-                    🔍
+                <button type="submit" aria-label="Buscar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
                 </button>
             </form>
 
             <button 
-                id="theme-toggle" 
+                type="button" id="theme-toggle" 
                 class="btn-icon" 
                 title="Alternar Tema"
             >
@@ -228,16 +230,16 @@
                 </svg>
             </button>
 
-            <a href="/sincronizacao" class="btn-icon" title="Sincronização e versões" aria-label="Sincronização e versões" style="text-decoration:none;font-size:21px;">☁️</a>
+            <a href="/sincronizacao" class="btn-icon" title="Sincronização e versões" aria-label="Sincronização e versões" style="text-decoration:none;font-size:21px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a4 4 0 1 1 .5-8 6 6 0 0 1 11.5 2A3 3 0 0 1 18 17"/><path d="M12 13v8m-3-3 3 3 3-3"/></svg></a>
 
-            <a href="/configuracoes" class="btn-icon" title="Configurações" aria-label="Configurações" style="text-decoration:none; font-size:21px;">⚙️</a>
+            <a href="/configuracoes" class="btn-icon" title="Configurações" aria-label="Configurações" style="text-decoration:none; font-size:21px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></a>
 
-            <a href="/notificacoes" id="notificacoes-sino" class="btn-icon" title="Notificações" aria-label="Central de notificações" style="text-decoration:none; font-size:22px; position:relative;">🔔<span id="notificacoes-sino-contador" class="notificacoes-sino-badge" hidden></span></a>
+            <a href="/notificacoes" id="notificacoes-sino" class="btn-icon" title="Notificações" aria-label="Central de notificações" style="text-decoration:none; font-size:22px; position:relative;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificacoes-sino-contador" class="notificacoes-sino-badge" hidden></span></a>
 
             <a 
                 href="/perfil" 
                 class="btn-icon" 
-                title="Meu Perfil"
+                title="Meu perfil" aria-label="Meu perfil"
             >
                 <svg 
                     viewBox="0 0 24 24" 
@@ -257,7 +259,7 @@
         </div>
     </nav>
 
-    <main>
+    <main id="conteudo-principal" tabindex="-1">
         {% block content %}{% endblock %}
     </main>
 

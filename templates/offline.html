@@ -42,6 +42,18 @@
     .chamada-presente[aria-pressed=true]{background:#157446;border-color:#23a16d;color:#fff}.chamada-falta[aria-pressed=true]{background:#973f3f;border-color:#dc7171;color:#fff}
     .footer{color:var(--muted);font-size:.85rem;padding-top:10px}
     @media(max-width:580px){.chamada-controles{grid-template-columns:1fr}.chamada-aluno{align-items:stretch;flex-direction:column}.chamada-opcoes button{flex:1}.app{padding:15px 12px 45px}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:9px}.stat strong{font-size:1.2rem}.items{grid-template-columns:1fr}header{margin-bottom:14px}}
+      /* Espaço offline: os alvos de toque também funcionam em telas estreitas. */
+    .app { overflow-wrap:anywhere; }
+    .app :is(button,.button) { min-height:44px; box-sizing:border-box; }
+    .app :is(input,select,textarea) { max-width:100%; box-sizing:border-box; font-size:16px; }
+    .report-table-wrap { max-width:100%; overflow-x:auto; }
+    @media(max-width:440px) {
+        .app { padding:16px 12px 40px; }
+        .panel { padding:12px; }
+        .filters input { min-width:0; }
+        .stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,80px),1fr)); }
+        .stat { padding:8px; }
+    }
   </style>
   <script src="/static/js/db.js" defer></script>
   <script src="/static/js/vault.js" defer></script>

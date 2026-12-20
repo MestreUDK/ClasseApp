@@ -114,7 +114,7 @@
         if (section.startsWith('/turma/') || section.startsWith('/avaliacao/')) section = '/';
         else if (section.startsWith('/aluno/')) section = '/alunos';
         else if (section.startsWith('/compartilhado')) section = '/compartilhado';
-        document.querySelectorAll('body > nav .links a').forEach(anchor => {
+        document.querySelectorAll('body > nav .links a, body > nav .nav-right a').forEach(anchor => {
             if (anchor.getAttribute('href') === section) anchor.setAttribute('aria-current', 'page');
         });
     }

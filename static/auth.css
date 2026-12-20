@@ -55,3 +55,10 @@ body.auth-page {
 .auth-guest .auth-demo-link:hover { background: #2e506f; }
 .auth-guest .auth-demo-link:focus-visible { outline: 2px solid #9bcfff; outline-offset: 3px; }
 .auth-guest small { display: block; margin-top: 9px; color: #a9bbce; line-height: 1.4; }
+
+/* Tamanhos confortáveis para toque e ampliação nas telas pequenas. */
+.auth-card button, .auth-card .auth-demo-link { min-height: 44px; box-sizing: border-box; }
+.auth-card input { font-size: 16px; }
+.auth-card .auth-eye { width: 44px; height: 44px; top: 2px; }
+.auth-card .auth-links a { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 360px) { .auth-card { padding: 22px 16px; } }

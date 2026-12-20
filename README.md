@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.32.2.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.33` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -268,3 +268,18 @@ Uma nota zero registrada conta como lançamento; campos em branco não contam.
 O aviso desaparece quando todas as atividades do período estão lançadas.
 A média da turma nas estatísticas também sinaliza lançamentos pendentes.
 Sem alteração nos cálculos, recuperações, exportações ou no banco de dados.
+
+### Revisão visual e experiência mobile (v2.2.33)
+
+- Barra de navegação com seis destinos visíveis em telas estreitas, seleção ativa
+  nos modos Clássico e Estúdio e ícones consistentes na barra de ferramentas.
+- Busca acessível, alvos de toque de 44 px nas ações comuns, foco de teclado,
+  link para acessar o conteúdo e suporte à ampliação do navegador.
+- Formulários, ações de turma, listas e tabelas adaptados para telas pequenas;
+  tabelas largas conservam rolagem horizontal local.
+- Ajustes de autenticação e espaço offline. Preferências de layout, tema e cor
+  existentes são mantidas.
+- Nenhuma migração SQL, regra de nota/frequência ou mudança no armazenamento.
+  Recarregue o PWA online após publicar.
+
+Próximas etapas: v2.2.34 (validação final pré-APK/RC) e v2.3.0 (Android).

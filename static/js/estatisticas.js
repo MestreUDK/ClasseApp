@@ -315,6 +315,7 @@ function renderizarNotas(notas) {
                 <strong>Itens:</strong> ${escapeHTML(avaliacoesTexto)}
             </div>
 
+            <div class="tabela-rolavel" role="region" aria-label="Tabela de notas" tabindex="0">
             <table>
                 <thead>
                     <tr>
@@ -328,6 +329,7 @@ function renderizarNotas(notas) {
                     ${periodo.alunos.map(aluno => criarLinhaNota(aluno)).join('')}
                 </tbody>
             </table>
+            </div>
         `;
 
         els.notasContainer.appendChild(section);
