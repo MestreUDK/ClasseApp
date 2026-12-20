@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
   <title>ClasseApp — Espaço offline</title>
+  <meta name="classeapp-version" content="{{ app_version }}">
   <link rel="stylesheet" href="/static/password_visibility.css">
   <style>
     :root{color-scheme:dark;--bg:#101827;--panel:#1b2a40;--panel2:#24374f;--line:#39516c;--fg:#eef5ff;--muted:#afc1d7;--accent:#69b0ff;--danger:#ffbdad}
@@ -66,7 +67,7 @@
 </head>
 <body>
 <div class="app">
-  <header><div class="brand">ClasseApp <span class="tag">Espaço offline</span></div><a class="button" href="/">Voltar ao ClasseApp online</a></header>
+  <header><div class="brand">ClasseApp <span class="tag">Espaço offline · {{ app_version }}</span></div><a class="button" href="/">Voltar ao ClasseApp online</a></header>
   <h1>Seus dados disponíveis no dispositivo</h1>
   <p class="muted">Navegue entre turmas, alunos e alterações locais sem precisar abrir páginas autenticadas. Ele utiliza a cópia baixada anteriormente e utiliza a senha do ClasseApp configurada para o cofre nas Configurações. Se o desbloqueio desta aba ainda estiver válido, não será necessário digitá-la novamente.</p>
   <p class="warning">Consulte e edite turmas, alunos, notas, diário e faça a chamada de frequência sem conexão. A seção Relatórios gera uma prévia do Mapa Final e um Excel local, usando notas, recuperações e frequências do ano escolhido. Esses resultados podem incluir alterações pendentes e <strong>não substituem a exportação oficial online</strong>. Nenhuma edição é enviada sem sua confirmação.</p>

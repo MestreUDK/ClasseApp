@@ -1,6 +1,6 @@
 # routes/pages.py
 
-from flask import Blueprint, render_template, request, send_from_directory, jsonify, make_response
+from flask import Blueprint, render_template, request, send_from_directory, jsonify, make_response, current_app
 from flask_login import login_required # <-- IMPORTAR
 import os
 from modules.aniversarios import data_hoje_escola
@@ -81,11 +81,17 @@ def page_offline():
 @pages_bp.route('/sw.js')
 def serve_sw():
     static_dir = os.path.join(pages_bp.root_path, '..', 'static')
-    return send_from_directory(static_dir, 'sw.js')
+    response = send_from_directory(static_dir, 'sw.js', max_age=0)
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 @pages_bp.route('/health')
 def health_check():
-    return jsonify({"status": "online", "message": "ClasseApp is running"}), 200
+    response = jsonify({"status": "online", "message": "ClasseApp is running",
+                        "version": current_app.config["VERSION"],
+                        "database_checked": False})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 # --- ESTATÍSTICA, DIÁRIO E RELATÓRIOS (PROTEGIDAS) ---
 

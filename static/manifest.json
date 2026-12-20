@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#101827",
     "theme_color": "#101827",
-    "description": "Aplicativo para controle de frequência de alunos.",
+    "description": "Gestão escolar de turmas, alunos, avaliações, frequência e diário, com acesso offline.",
     "icons": [
         {
             "src": "/static/icon/icon-192.png",
@@ -17,5 +17,8 @@
             "sizes": "512x512",
             "type": "image/png"
         }
-    ]
+    ],
+    "id": "/",
+    "scope": "/",
+    "lang": "pt-BR"
 }

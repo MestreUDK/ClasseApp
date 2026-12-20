@@ -111,9 +111,22 @@
             </div>
             <p class="notificacoes-descricao"><strong>Segurança:</strong> sua senha não é salva. Para evitar pedidos repetidos, ao escolher um prazo o material da chave de criptografia fica temporariamente na sessão desta aba e é apagado ao bloquear, sair da conta ou vencer o prazo. Não use esta conveniência em dispositivos compartilhados. O desbloqueio offline é local e não autentica no Supabase. Se trocar a senha da conta, atualize também o cofre local enquanto estiver conectado; em dispositivos já configurados, será necessária a senha antiga para recriptografar.</p>
         </section>
+        <section class="notificacoes-painel" id="diagnostico-pwa" data-version="{{ app_version }}" aria-labelledby="diagnostico-pwa-titulo">
+            <h3 id="diagnostico-pwa-titulo">Diagnóstico do dispositivo</h3>
+            <p class="notificacoes-descricao">Confira se esta versão dispõe dos recursos locais necessários para o Espaço offline. Isso não verifica se você já baixou uma cópia ou configurou sua senha.</p>
+            <ul>
+                <li>ClasseApp: <strong>{{ app_version }}</strong></li>
+                <li>Servidor: <strong id="pwa-servidor">Não verificado</strong></li>
+                <li>Recursos do navegador: <strong id="pwa-capacidades">Não verificados</strong></li>
+                <li>Espaço offline: <strong id="pwa-recursos">Não verificado</strong></li>
+            </ul>
+            <button type="button" id="pwa-verificar" class="notificacoes-atualizar">Verificar agora</button>
+            <p id="pwa-diagnostico-status" class="notificacoes-descricao" role="status" aria-live="polite"></p>
+        </section>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/db.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/vault.js', v=app_version) }}"></script>
 <script src="{{ url_for('static', filename='js/offline_access.js', v=app_version) }}"></script>
+<script src="{{ url_for('static', filename='js/diagnostico_pwa.js', v=app_version) }}" defer></script>
 {% endblock %}

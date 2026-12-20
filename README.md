@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.33` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.34` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -283,3 +283,22 @@ Sem alteração nos cálculos, recuperações, exportações ou no banco de dado
   Recarregue o PWA online após publicar.
 
 Próximas etapas: v2.2.34 (validação final pré-APK/RC) e v2.3.0 (Android).
+
+
+### Release Candidate pré-APK (v2.2.34)
+
+- Service Worker com cache restrito aos recursos públicos essenciais do modo
+  offline. Downloads do shell não incluem cookies. A nova versão ativa
+  somente após completar a preparação dos recursos; endpoints de API nunca
+  recebem a página offline como resposta. Falhas de rede em navegações
+  normais continuam oferecendo o Espaço offline.
+- Configurações → Diagnóstico do dispositivo: verificação voluntária do
+  servidor, das APIs necessárias e da versão/recursos do Service Worker.
+  Recursos prontos não significam que os dados de uma conta foram baixados.
+- `/health` informa a versão em uso sem cache e não consulta o banco.
+- Manifesto PWA com identidade e escopo explícitos, mantendo o endereço inicial.
+- Testes de regressão e workflow do GitHub Actions (sem segredos e sem deploy).
+  O roteiro completo está em [Validação pré-APK](docs/VALIDACAO-PRE-APK.md).
+
+Nenhuma migração SQL. Recarregue online para atualizar o PWA. A versão Android
+ainda não foi criada; não apague o armazenamento dos navegadores existentes.
