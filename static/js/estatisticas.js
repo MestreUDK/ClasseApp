@@ -303,6 +303,7 @@ function renderizarNotas(notas) {
             <div class="periodo-resumo">
                 <span class="tag-nota">
                     Média da turma: ${periodo.media_turma ?? '-'}
+                    ${periodo.media_turma != null && periodo.alunos.some(a => a.total_lancadas < a.total_avaliacoes) ? '<span class="nota-status-parcial">Parcial</span>' : ''}
                 </span>
 
                 <span class="tag-nota">
@@ -362,7 +363,7 @@ function criarLinhaNota(aluno) {
             </td>
 
             <td class="center media-nota" style="${corMedia}">
-                ${media ?? '-'}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ' <small>(parcial)</small>' : ''}${detalheRecuperacao}
+                ${media ?? '-'}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ` <span class="nota-status-parcial">Parcial · ${Number(aluno.total_lancadas)}/${Number(aluno.total_avaliacoes)}</span>` : ''}${detalheRecuperacao}
             </td>
         </tr>
     `;

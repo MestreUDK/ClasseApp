@@ -230,7 +230,7 @@ function renderizarNotas(periodos) {
                                 ${escapeHTML(aluno.total_lancadas)}/${escapeHTML(aluno.total_avaliacoes)}
                             </td>
                             <td class="center">
-                                ${escapeHTML(aluno.media ?? '-')}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ' (parcial)' : ''}
+                                ${escapeHTML(aluno.media ?? '-')}${aluno.total_lancadas > 0 && aluno.total_lancadas < aluno.total_avaliacoes ? ` <span class="nota-status-parcial">Parcial · ${Number(aluno.total_lancadas)}/${Number(aluno.total_avaliacoes)}</span>` : ''}
                             </td>
                         </tr>
                     `).join('')}

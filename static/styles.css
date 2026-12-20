@@ -376,3 +376,22 @@ li.aluno-vinculado-item { display: flex; justify-content: space-between; align-i
 .card-icon { font-size: 2.5em; margin-right: 15px; opacity: 0.8; }
 .card-info h3 { margin: 0; font-size: 0.9em; color: var(--text-sec); text-transform: uppercase; letter-spacing: 1px; }
 .card-info p { margin: 5px 0 0; font-size: 1.8em; font-weight: bold; color: var(--text-main); }
+/* Nota ainda em lançamento: legível nos temas claro e escuro. */
+.nota-status-parcial {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 3px auto 0;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #fff1ce;
+    color: #784200;
+    font-size: .76rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+[data-theme="dark"] .nota-status-parcial {
+    background: #493219;
+    color: #ffe0a1;
+}

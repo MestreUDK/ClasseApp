@@ -377,7 +377,7 @@ async function carregarRendimento() {
                 const principal = mostrarNota(p.efetiva);
                 return `<td class="${p.recuperada ? 'rec-aplicada' : ''}">
                     ${principal}
-                    ${!p.completo && p.total_atividades > 0 ? `<span class="rec-origem">Parcial · ${p.lancadas}/${p.total_atividades}</span>` : ''}
+                    ${p.lancadas > 0 && p.lancadas < p.total_atividades ? `<span class="nota-status-parcial">Parcial · ${Number(p.lancadas)}/${Number(p.total_atividades)}</span>` : ''}
                     ${p.recuperada ? `<span class="rec-origem">Antes: ${mostrarNota(p.original)}</span>` : ''}
                 </td>`;
             });
@@ -389,7 +389,7 @@ async function carregarRendimento() {
                 </td>`;
             });
             const media = r.completo ? mostrarNota(r.media_anual)
-                : `${mostrarNota(r.media_parcial)} <span class="rec-origem">Parcial</span>`;
+                : `${mostrarNota(r.media_parcial)}${r.media_parcial != null ? ' <span class="nota-status-parcial">Parcial</span>' : ''}`;
             return `<tr><td>${escapeHTML(nome || '')}</td>${avaliacoes.join('')}${recs.join('')}
                 <td>${media}</td></tr>`;
         });

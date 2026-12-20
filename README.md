@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.32.2` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.32.2.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -258,3 +258,13 @@ trimestre e semestre, que mantêm a média ponderada anterior. Os pesos anuais
 2/3/2/3, recuperação automática/manual e critérios de aprovação não mudam.
 Os resumos compartilhados exibem notas originais e recuperações separadas.
 Recarregue o PWA online após atualizar para receber a nova lógica offline.
+
+### Aviso de notas parciais (v2.2.32.2.1)
+
+A prévia de rendimento, as estatísticas, a consulta compartilhada e a prévia
+offline destacam em amarelo as notas com atividades ainda não lançadas,
+indicando quantas estão preenchidas (por exemplo, Parcial · 1/2).
+Uma nota zero registrada conta como lançamento; campos em branco não contam.
+O aviso desaparece quando todas as atividades do período estão lançadas.
+A média da turma nas estatísticas também sinaliza lançamentos pendentes.
+Sem alteração nos cálculos, recuperações, exportações ou no banco de dados.

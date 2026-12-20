@@ -362,7 +362,17 @@
                     r.periodos[3].original,r.periodos[4].original,r.recuperacoes[2].nota,
                     r.media,aluno.presencas,aluno.faltas,aluno.percentual,aluno.situacao]
                     .forEach((v,i)=>{const td=document.createElement('td');td.textContent=v===null?'—':
-                        typeof v==='number'&&i>0&&i<8?v.toFixed(2):String(v);tr.append(td);});body.append(tr);
+                        typeof v==='number'&&i>0&&i<8?v.toFixed(2):String(v);
+                        const periodo = {1:1,2:2,4:3,5:4}[i];
+                        const p = periodo ? r.periodos[periodo] : null;
+                        const parcial = p && p.lancadas > 0 && p.lancadas < p.atividades;
+                        if (parcial || (i === 7 && !r.completo && r.mediaParcial !== null)) {
+                            const badge = document.createElement('span');
+                            badge.className = 'nota-status-parcial';
+                            badge.textContent = parcial ? `Parcial · ${p.lancadas}/${p.atividades}` : 'Parcial';
+                            td.append(badge);
+                        }
+                        tr.append(td);});body.append(tr);
             }
             table.append(body);wrapper.append(table);saida.append(wrapper);
             const nota=document.createElement('p');nota.className='muted';
