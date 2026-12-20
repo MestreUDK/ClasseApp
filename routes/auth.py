@@ -2,6 +2,8 @@
 
 import json
 import os
+from time import time
+from modules.compartilhamentos.helpers import codigo_valido
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -20,6 +22,14 @@ from modules.seguranca_http import token_csrf
 
 auth_bp = Blueprint('auth_bp', __name__)
 
+def guardar_codigo_para_login():
+    # Nunca aceite um URL arbitrário como destino do login.
+    if request.endpoint == 'pages_bp.page_visualizar_compartilhado':
+        codigo = (request.view_args or {}).get('codigo')
+        if codigo_valido(codigo):
+            session['abrir_codigo'] = (codigo.upper(), time() + 600)
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -33,6 +43,7 @@ def login():
             if response.user and response.session:
                 # A sessão Supabase pertence exclusivamente a esta conta/aba.
                 # Limpar a sessão anterior evita misturar tokens após trocar usuário.
+                codigo, limite = session.get('abrir_codigo', (None, 0))
                 session.clear()
                 user = User(id=response.user.id, email=response.user.email)
                 login_user(user)
@@ -40,6 +51,8 @@ def login():
                 session['user_email'] = response.user.email
                 session['supabase_access_token'] = response.session.access_token
                 session['supabase_refresh_token'] = response.session.refresh_token
+                if codigo_valido(codigo) and time() < limite:
+                    return redirect(url_for('pages_bp.page_visualizar_compartilhado', codigo=codigo))
                 return redirect(url_for('pages_bp.home'))
             flash('Não foi possível iniciar a sessão. Verifique seu e-mail.', 'error')
             

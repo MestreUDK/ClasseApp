@@ -75,10 +75,12 @@ class ProtegerHTTP(unittest.TestCase):
 
 class ConsultasSeguras(unittest.TestCase):
     def test_cadastro_compartilhado_nao_solicita_contatos_ou_detalhes(self):
-        conteudo = (RAIZ / 'modules/compartilhamentos/consultas.py').read_text()
-        trecho = conteudo.split('def buscar_alunos_compartilhados', 1)[1].split('\n\ndef ', 1)[0]
-        self.assertIn('alunos(id, nome_completo, matricula, data_nascimento, aniversario_dia_mes)', trecho)
-        self.assertNotIn('alunos(*)', trecho)
+        filtrar = carregar_funcao('modules/compartilhamentos/consultas.py',
+                                 'buscar_alunos_compartilhados', {})
+        registro = dict(id='interno', user_id='dono', nome_completo='Ana', telefone='privado',
+                        matricula='01', email='privado', detalhes='privado', aniversario_dia_mes='01-02')
+        self.assertEqual(filtrar([registro]), [dict(nome_completo='Ana', matricula='01',
+                         data_nascimento=None, aniversario_dia_mes='01-02')])
 
     def test_ausencia_de_vinculo_retorna_404(self):
         class QueryFake:

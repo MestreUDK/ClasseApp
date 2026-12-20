@@ -55,8 +55,22 @@ document.addEventListener('DOMContentLoaded', () => {
         els.btnFecharHistorico.addEventListener('click', fecharHistoricoCopias);
     }
 
+    els.form.addEventListener('change', avisarPermissoes);
+    avisarPermissoes();
     carregarCompartilhamentos();
 });
+
+function avisarPermissoes() {
+    const avisos = [];
+    if (!els.compartilharAlunos.checked) {
+        if (els.compartilharNotas.checked || els.compartilharFrequencia.checked) {
+            avisos.push('Os resumos usarão números no lugar dos nomes. Para copiar notas ou frequências, também é necessário compartilhar os alunos.');
+        }
+        if (els.compartilharDiario.checked) avisos.push('Os textos do diário serão exibidos como foram escritos, sem o vínculo com o aluno.');
+    }
+    if (els.permiteCopia.checked) avisos.push('Cópias já realizadas permanecem com o destinatário mesmo depois de desativar o código.');
+    document.getElementById('aviso-permissoes').textContent = avisos.join(' ');
+}
 
 function montarLinkCompartilhamento(codigo) {
     return `${window.location.origin}/compartilhado/${codigo}`;
@@ -67,7 +81,7 @@ function formatarDataHora(dataISO) {
 
     try {
         const data = new Date(dataISO);
-        return Number.isNaN(data.getTime()) ? 'Data inválida' : data.toLocaleString('pt-BR');
+        return Number.isNaN(data.getTime()) ? 'Data inválida' : data.toLocaleString('pt-BR', {timeZone: 'America/Belem'});
     } catch {
         return dataISO;
     }
@@ -92,14 +106,12 @@ function converterParaInputDatetimeLocal(dataISO) {
 
     try {
         const data = new Date(dataISO);
-        const ano = data.getFullYear();
-        const mes = String(data.getMonth() + 1).padStart(2, '0');
-        const dia = String(data.getDate()).padStart(2, '0');
-        const hora = String(data.getHours()).padStart(2, '0');
-        const minuto = String(data.getMinutes()).padStart(2, '0');
-
-        return `${ano}-${mes}-${dia}T${hora}:${minuto}`;
-
+        const partes = new Intl.DateTimeFormat('pt-BR', {
+            timeZone: 'America/Belem', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(data);
+        const v = Object.fromEntries(partes.map(p => [p.type, p.value]));
+        return `${v.year}-${v.month}-${v.day}T${v.hour}:${v.minute}`;
     } catch {
         return '';
     }
@@ -213,7 +225,7 @@ async function carregarCompartilhamentos() {
             );
         }
 
-        renderizarCompartilhamentos(lista);
+        renderizarCompartilhamentos(lista.filter(item => item.recurso_id === TURMA_ID));
 
     } catch (error) {
         console.error(error);
@@ -351,7 +363,7 @@ async function excluirCompartilhamento(comp, botao) {
 async function reativarCompartilhamento(comp, botao) {
     const sugestao = converterParaInputDatetimeLocal(comp.expira_em);
     const valor = prompt(
-        'Informe a nova validade (AAAA-MM-DDTHH:MM). Deixe vazio para não expirar.\nO código original será mantido.',
+        'Informe a nova validade em horário de Belém (AAAA-MM-DDTHH:MM). Deixe vazio para não expirar.\nO código original será mantido.',
         sugestao
     );
     if (valor === null) return;
@@ -397,6 +409,7 @@ window.iniciarEdicaoCompartilhamento = function(comp) {
     els.compartilharDiario.checked = !!comp.compartilhar_diario;
     els.permiteCopia.checked = !!comp.permite_copia;
     els.expiraEm.value = converterParaInputDatetimeLocal(comp.expira_em);
+    avisarPermissoes();
 
     window.scrollTo({
         top: 0,
@@ -423,6 +436,7 @@ function limparFormulario() {
     els.compartilharDiario.checked = false;
     els.permiteCopia.checked = false;
     els.expiraEm.value = '';
+    avisarPermissoes();
 }
 
 window.desativarCompartilhamento = async function(id, botao = null) {
@@ -531,41 +545,7 @@ function renderizarHistoricoCopias(copias) {
 
         card.className = 'copia-card';
 
-        const turmaNome = copia.nova_turma_nome || 'Turma copiada';
-        const turmaDescricao = copia.nova_turma_descricao || '-';
-        const copiadoPor = copia.copiado_por_email || copia.copiado_por || '-';
-
-        card.innerHTML = `
-            <strong>${index + 1}. ${escapeHTML(turmaNome)}</strong>
-
-            <div class="copia-grid">
-                <div class="copia-info">
-                    <span>Copiado em</span>
-                    ${escapeHTML(formatarDataHora(copia.created_at))}
-                </div>
-
-                <div class="copia-info">
-                    <span>Copiado por</span>
-                    ${escapeHTML(copiadoPor)}
-                </div>
-
-                <div class="copia-info">
-                    <span>Nova turma</span>
-                    ${escapeHTML(turmaNome)}
-                </div>
-
-                <div class="copia-info">
-                    <span>Descrição</span>
-                    ${escapeHTML(turmaDescricao)}
-                </div>
-
-                <div class="copia-info">
-                    <span>ID da nova turma</span>
-                    ${escapeHTML(copia.nova_turma_id || '-')}
-                </div>
-            </div>
-        `;
-
+        card.textContent = `Cópia ${copias.length - index} • ${formatarDataHora(copia.created_at)} (Belém)`;
         els.listaHistorico.appendChild(card);
     });
 }

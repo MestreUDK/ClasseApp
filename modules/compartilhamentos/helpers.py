@@ -7,19 +7,14 @@ from datetime import datetime, timezone
 from utils import supabase
 
 
-def gerar_codigo_compartilhamento(tamanho=8):
+def gerar_codigo_compartilhamento():
     caracteres = string.ascii_uppercase + string.digits
+    return "".join(secrets.choice(caracteres) for _ in range(16))
 
-    while True:
-        codigo = "".join(secrets.choice(caracteres) for _ in range(tamanho))
 
-        res, _ = supabase.table("compartilhamentos") \
-            .select("id") \
-            .eq("codigo", codigo) \
-            .execute()
-
-        if not res[1]:
-            return codigo
+def codigo_valido(codigo):
+    return (isinstance(codigo, str) and 8 <= len(codigo) <= 64
+            and codigo.isascii() and codigo.isalnum())
 
 
 def verificar_dono_turma(turma_id, user_id):
@@ -45,35 +40,7 @@ def compartilhamento_expirado(compartilhamento):
         if data_expiracao.tzinfo is None:
             data_expiracao = data_expiracao.replace(tzinfo=timezone.utc)
 
-        return data_expiracao < datetime.now(timezone.utc)
+        return data_expiracao <= datetime.now(timezone.utc)
 
     except Exception:
         return True
-
-
-def buscar_compartilhamento_por_codigo(codigo):
-    if not isinstance(codigo, str) or not (1 <= len(codigo) <= 64) or not codigo.isascii() or not codigo.isalnum():
-        return None
-    res, _ = supabase.table("compartilhamentos") \
-        .select("*") \
-        .eq("codigo", codigo.upper()) \
-        .eq("ativo", True) \
-        .limit(1) \
-        .execute()
-
-    compartilhamento = res[1][0] if res[1] else None
-
-    if not compartilhamento:
-        return None
-
-    if compartilhamento_expirado(compartilhamento):
-        return None
-
-    return compartilhamento
-
-
-def filtrar_compartilhamentos_validos(compartilhamentos):
-    return [
-        item for item in compartilhamentos
-        if not compartilhamento_expirado(item)
-    ]

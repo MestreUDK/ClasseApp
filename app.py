@@ -17,7 +17,7 @@ from routes.search import search_bp
 from routes.estatisticas import estatisticas_bp
 from routes.exportar import exportar_bp
 from routes.diario import diario_bp
-from routes.auth import auth_bp 
+from routes.auth import auth_bp, guardar_codigo_para_login
 from routes.dashboard import dashboard_bp 
 from routes.disciplinas import disciplinas_bp
 from routes.compartilhamentos import compartilhamentos_bp
@@ -35,7 +35,7 @@ instalar_diagnostico(app)
 # ==========================================
 # --- NOVO: CONFIGURAÇÃO DE VERSÃO ---
 # ==========================================
-app.config['VERSION'] = '2.2.32'
+app.config['VERSION'] = '2.2.32.1'
 
 # Context Processor para injetar a variável em todos os templates HTML
 @app.context_processor
@@ -83,6 +83,8 @@ def nao_autorizado():
     """
     if request.path.startswith('/api/'):
         return jsonify({'error': 'Sessão ausente ou expirada. Faça login novamente.'}), 401
+    if request.path.startswith('/compartilhado/'):
+        guardar_codigo_para_login()
     flash(login_manager.login_message, login_manager.login_message_category)
     return redirect(url_for(login_manager.login_view))
 
@@ -139,6 +141,7 @@ def verificar_sessao_supabase():
             session.clear()
             if request.path.startswith('/api/'):
                 return jsonify({'error': 'Sessão expirada. Faça login novamente.'}), 401
+            guardar_codigo_para_login()
             flash('Sua sessão expirou. Entre novamente.', 'warning')
             return redirect(url_for('auth_bp.login'))
         if request.path.startswith('/api/'):

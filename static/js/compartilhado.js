@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const codigo = inputCodigo.value.trim().toUpperCase();
 
-        if (!codigo) {
+        if (!/^[A-Z0-9]{8,64}$/.test(codigo)) {
             alert('Digite um código válido.');
             return;
         }

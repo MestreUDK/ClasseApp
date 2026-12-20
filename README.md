@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.32` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.2.32.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -203,3 +203,32 @@ Na Central de Sincronização, carregue a lista, filtre os anos e a situação, 
 - O Service Worker não grava respostas `private` ou `no-store`; as cópias offline criptografadas continuam independentes do cache HTTP.
 - Configure `APP_PUBLIC_URL` com a URL HTTPS de produção e use apenas a chave anon/publicável do Supabase. A proteção RLS e as permissões de RPC precisam ser verificadas no banco real.
 - O log de acesso do Gunicorn omite a query string e os caminhos com códigos de compartilhamento; logs externos da hospedagem podem ter regras próprias.
+
+
+### Compartilhamento entre contas (v2.2.32.1)
+
+Antes de atualizar, revise os códigos antigos e desative os que perderam a finalidade.
+Qualquer pessoa com conta autenticada e código válido pode consultar o conteúdo liberado.
+Os novos códigos têm 16 caracteres. Os antigos de 8 continuam válidos até vencerem ou serem desativados.
+
+1. Faça um backup. Após o reforço de permissões da v2.2.32, execute o arquivo separado
+   `ClasseApp-v2.2.32.1-Supabase-compartilhamentos.sql` inteiro no SQL Editor como postgres.
+   Mantenha o esquema `classeapp_privado` fora dos esquemas expostos pela Data API.
+2. Publique os arquivos da atualização, faça o rebuild e recarregue as abas abertas.
+   Mantenha a configuração atual da chave pública e da sessão. Nenhuma chave de serviço é necessária.
+3. Na conta A, crie uma turma fictícia, um aluno e um código de consulta sem cópia.
+   Na conta B, abra o link, faça login e confira as seções disponíveis.
+4. Na conta A, habilite a cópia e escolha os conjuntos permitidos. Na conta B, atualize a página
+   e copie somente os alunos. Verifique se repetir o pedido abre a mesma turma.
+5. Desative o código na conta A e tente abri-lo novamente na conta B. A consulta deve ser bloqueada
+   e a cópia deve continuar independente. Confira também um código expirado.
+
+O proprietário escolhe alunos, frequência, notas e diário. Sem a opção de alunos, os resumos usam
+rótulos numéricos e o diário omite o nome vinculado. Revise os textos livres antes de compartilhar,
+pois títulos, descrições e anotações podem conter nomes. A validade usa o horário de Belém.
+
+Uma cópia por conta e código fica registrada no histórico. A cópia mantém o ano original e cria
+uma turma ativa sem disciplina vinculada. Para importar notas ou frequência é preciso importar
+também os alunos. O cadastro copiado inclui nome e aniversário, sem matrícula, telefone, e-mail
+ou observações. Sem importar alunos, as anotações do diário ficam sem vínculo individual.
+A exclusão do código remove o histórico desse código e preserva as turmas copiadas.

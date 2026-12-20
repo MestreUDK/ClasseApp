@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function carregarCompartilhamento() {
     try {
+        if (!/^[a-zA-Z0-9]{8,64}$/.test(CODIGO)) throw new Error('Código inválido.');
         const response = await fetch(`/api/compartilhamentos/codigo/${CODIGO}`);
         const dados = await response.json();
 
@@ -87,6 +88,9 @@ function renderizarCompartilhamento(dados) {
     if (comp.compartilhar_notas) adicionarTag('Notas');
     if (comp.compartilhar_diario) adicionarTag('Diário');
 
+    if (!comp.compartilhar_alunos && (comp.compartilhar_notas || comp.compartilhar_frequencia)) {
+        adicionarTag('Resumos sem nomes');
+    }
     if (comp.permite_copia) {
         adicionarTag('Permite cópia');
         els.btnCopiar.style.display = 'inline-block';
@@ -290,7 +294,7 @@ function atualizarDependenciasCopia() {
     }
     frequencia.disabled = !alunos.checked || !dadosCompartilhados.compartilhamento.compartilhar_frequencia;
     notas.disabled = !alunos.checked || !dadosCompartilhados.compartilhamento.compartilhar_notas;
-    aviso.textContent = 'Notas e frequência exigem a cópia dos alunos. Registros do diário associados a alunos não selecionados serão copiados sem vínculo individual.';
+    aviso.textContent = 'Notas e frequência exigem a cópia dos alunos. Sem alunos, o diário perde o vínculo individual. Matrícula, telefone, e-mail e observações do cadastro ficam de fora.';
 }
 
 async function copiarTurmaParaMinhaConta() {
@@ -330,7 +334,7 @@ async function copiarTurmaParaMinhaConta() {
 
 function formatarData(data) {
     if (!data) return '-';
-    return data.split('-').reverse().join('/');
+    return escapeHTML(data.split('-').reverse().join('/'));
 }
 
 function escapeHTML(valor) {
@@ -343,3 +347,7 @@ function escapeHTML(valor) {
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#039;');
 }
+// Ao voltar pelo histórico, consulte novamente o estado do código.
+window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
+});

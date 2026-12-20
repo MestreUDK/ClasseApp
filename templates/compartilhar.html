@@ -19,11 +19,13 @@
             Editando compartilhamento existente. O código será mantido.
         </p>
 
+        <p>Qualquer pessoa com uma conta e o código poderá consultar os itens marcados.
+            Confira a descrição da turma, os títulos e os textos do diário antes de compartilhar.</p>
         <form id="form-compartilhar">
             <div class="checkbox-group">
                 <label>
                     <input type="checkbox" id="compartilhar-alunos" checked>
-                    Compartilhar alunos
+                    Compartilhar alunos (nome, matrícula e aniversário)
                 </label>
 
                 <label>
@@ -42,6 +44,7 @@
                 </label>
             </div>
 
+            <p id="aviso-permissoes" aria-live="polite"></p>
             <hr>
 
             <div class="checkbox-group">
@@ -52,7 +55,7 @@
             </div>
 
             <div class="campo-expiracao">
-                <label for="expira-em">Expira em (opcional):</label>
+                <label for="expira-em">Validade opcional (horário de Belém)</label>
                 <input type="datetime-local" id="expira-em">
 
                 <small>
@@ -201,9 +204,10 @@
         }
 
         #codigo-gerado {
-            font-size: 2em;
+            font-size: clamp(.9rem, 4vw, 1.55rem);
             font-weight: bold;
-            letter-spacing: 4px;
+            letter-spacing: .04em;
+            overflow-wrap: anywhere;
             color: var(--primary);
         }
 
@@ -261,6 +265,7 @@
         }
 
         .comp-codigo {
+            overflow-wrap: anywhere;
             font-size: 1.3em;
             font-weight: bold;
             color: var(--primary);
@@ -351,5 +356,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/compartilhamentos.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/compartilhamentos.js', v=app_version) }}"></script>
 {% endblock %}

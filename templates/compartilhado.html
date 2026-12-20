@@ -16,7 +16,8 @@
             <input
                 type="text"
                 id="codigo"
-                placeholder="Ex: A1B2C3D4"
+                placeholder="Ex. A1B2C3D4"
+                autocomplete="off" maxlength="64" spellcheck="false"
                 required
                 style="text-transform: uppercase;"
             >
@@ -37,5 +38,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/compartilhado.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/compartilhado.js', v=app_version) }}"></script>
 {% endblock %}

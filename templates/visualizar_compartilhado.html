@@ -34,7 +34,7 @@
 
         <section id="painel-copia-seletiva" class="dash-card" hidden aria-label="Opções de cópia">
             <h2>Escolher dados para copiar</h2>
-            <p>Uma nova turma será criada em seu espaço. Marque os dados que deseja importar.</p>
+            <p>Escolha os dados para sua turma. Cada conta pode copiar este código uma vez. Se você já fez a cópia, ela será aberta sem alterações.</p>
             <div class="opcoes-copia">
                 <label><input type="checkbox" data-copia="compartilhar_alunos"> Alunos</label>
                 <label><input type="checkbox" data-copia="compartilhar_frequencia"> Frequência</label>
@@ -85,6 +85,7 @@
     </div>
 
     <style>
+        #conteudo-compartilhado [hidden] { display: none !important; }
         .opcoes-copia { display:flex; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
         .opcoes-copia label { display:flex; gap:.35rem; align-items:center; }
         .consulta-cabecalho { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1.2rem; }
@@ -171,7 +172,7 @@
 
 {% block scripts %}
     <script>
-        window.CODIGO_COMPARTILHAMENTO = "{{ codigo }}";
+        window.CODIGO_COMPARTILHAMENTO = {{ codigo | tojson }};
     </script>
 
     <script src="{{ url_for('static', filename='js/visualizar_compartilhado.js', v=app_version) }}"></script>
