@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.mestreudk.classeapp'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.mestreudk.classeapp'
+        minSdk 24
+        targetSdk 36
+        versionCode 20300
+        versionName '2.3.0'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // A assinatura é feita separadamente pelo apksigner no GitHub Actions.
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+}

@@ -104,7 +104,7 @@ def proteger_respostas(response):
         '/login', '/register', '/logout', '/perfil',
         '/esqueci-senha', '/redefinir-senha',
     ) or (current_user.is_authenticated and request.path not in (
-        '/offline', '/sw.js', '/demonstracao', '/health',
+        '/offline', '/sw.js', '/demonstracao', '/health', '/.well-known/assetlinks.json',
     ) and not request.path.startswith('/static/')):
         response.headers['Cache-Control'] = 'no-store'
     return response
@@ -128,7 +128,7 @@ def verificar_sessao_supabase():
         'auth_bp.login', 'auth_bp.register', 'auth_bp.forgot_password',
         'auth_bp.reset_password', 'auth_bp.logout',
         'pages_bp.page_offline', 'pages_bp.page_demonstracao',
-        'pages_bp.serve_sw', 'pages_bp.health_check',
+        'pages_bp.serve_sw', 'pages_bp.health_check', 'pages_bp.android_assetlinks',
     } or request.path.startswith('/static/'):
         return None
 

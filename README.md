@@ -302,3 +302,14 @@ Próximas etapas: v2.2.34 (validação final pré-APK/RC) e v2.3.0 (Android).
 
 Nenhuma migração SQL. Recarregue online para atualizar o PWA. A versão Android
 ainda não foi criada; não apague o armazenamento dos navegadores existentes.
+
+
+### ClasseApp Android (v2.3.0)
+
+O projeto `android/` usa Trusted Web Activity sobre o PWA da Discloud.
+O servidor mantém a versão Web 2.2.34; Android tem versionName 2.3.0.
+Compile a versão assinada pelo workflow manual **ClasseApp Android - APK assinado**.
+O artifact contém APK, hash e associação pública `assetlinks.json`.
+Publique esse JSON em `static/assetlinks.json` e faça rebuild para disponibilizá-lo
+em `/.well-known/assetlinks.json`. Não adicione chaves de assinatura ao repositório.
+Consulte [Android v2.3.0](docs/ANDROID-V2.3.0.md) para todas as instruções.

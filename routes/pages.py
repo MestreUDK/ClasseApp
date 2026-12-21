@@ -85,6 +85,13 @@ def serve_sw():
     response.headers['Cache-Control'] = 'no-cache'
     return response
 
+@pages_bp.route('/.well-known/assetlinks.json')
+def android_assetlinks():
+    """Associação pública Android: arquivo gerado do APK realmente assinado."""
+    return send_from_directory(current_app.static_folder, 'assetlinks.json',
+                               mimetype='application/json', max_age=0)
+
+
 @pages_bp.route('/health')
 def health_check():
     response = jsonify({"status": "online", "message": "ClasseApp is running",
