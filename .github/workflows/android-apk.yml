@@ -30,8 +30,20 @@ jobs:
         with:
           gradle-version: '8.13'
 
+      - name: Configurar ferramentas do SDK Android
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
       - name: Preparar SDK Android
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          sdkmanager --version
+          test -f "${ANDROID_HOME:?}/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
 
       - name: Compilar APK release (sem chaves de assinatura)
         run: gradle --no-daemon --project-dir android :app:assembleRelease
