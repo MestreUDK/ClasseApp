@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mestreudk.classeapp",
+      "sha256_cert_fingerprints": [
+        "1E:FF:AC:67:9D:59:17:6F:0A:DB:B7:BB:E7:56:C4:62:C6:16:4B:9E:3C:B1:4A:36:BC:15:71:66:DC:5D:AD:F9"
+      ]
+    }
+  }
+]
