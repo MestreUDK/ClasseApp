@@ -1,0 +1,87 @@
+name: ClasseApp Android - APK assinado
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classeapp-apk-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    # Assinar apenas código da branch padrão. Não assinar PRs ou branches não revisadas.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Preparar SDK Android
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Compilar APK release (sem chaves de assinatura)
+        run: gradle --no-daemon --project-dir android :app:assembleRelease
+
+      - name: Assinar, verificar e gerar associação pública
+        shell: bash
+        env:
+          CLASSEAPP_KEYSTORE_BASE64: ${{ secrets.CLASSEAPP_KEYSTORE_BASE64 }}
+          CLASSEAPP_KEYSTORE_PASSWORD: ${{ secrets.CLASSEAPP_KEYSTORE_PASSWORD }}
+          CLASSEAPP_KEY_ALIAS: ${{ secrets.CLASSEAPP_KEY_ALIAS }}
+          CLASSEAPP_KEY_PASSWORD: ${{ secrets.CLASSEAPP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for nome in CLASSEAPP_KEYSTORE_BASE64 CLASSEAPP_KEYSTORE_PASSWORD CLASSEAPP_KEY_ALIAS CLASSEAPP_KEY_PASSWORD; do
+            if [[ -z "${!nome:-}" ]]; then
+              echo "::error::Secret obrigatório ausente: $nome"
+              exit 1
+            fi
+          done
+          umask 077
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          printf '%s' "$CLASSEAPP_KEYSTORE_BASE64" | base64 --decode > "$temp_dir/release.jks"
+          unset CLASSEAPP_KEYSTORE_BASE64
+
+          tools_dir="${ANDROID_HOME:?}/build-tools/36.0.0"
+          unsigned="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          mkdir -p android-dist
+          "$tools_dir/zipalign" -P 16 -f 4 "$unsigned" "$temp_dir/aligned.apk"
+          "$tools_dir/apksigner" sign \
+            --ks "$temp_dir/release.jks" \
+            --ks-key-alias "$CLASSEAPP_KEY_ALIAS" \
+            --ks-pass env:CLASSEAPP_KEYSTORE_PASSWORD \
+            --key-pass env:CLASSEAPP_KEY_PASSWORD \
+            --v4-signing-enabled false \
+            --out android-dist/ClasseApp-v2.3.0.apk "$temp_dir/aligned.apk"
+          unset CLASSEAPP_KEYSTORE_PASSWORD CLASSEAPP_KEY_PASSWORD CLASSEAPP_KEY_ALIAS
+
+          "$tools_dir/apksigner" verify --verbose --print-certs android-dist/ClasseApp-v2.3.0.apk > "$temp_dir/certificado.txt"
+          "$tools_dir/zipalign" -c -P 16 4 android-dist/ClasseApp-v2.3.0.apk
+          python3 android/tools/generate_assetlinks.py "$temp_dir/certificado.txt" android-dist/assetlinks.json
+          (cd android-dist && sha256sum ClasseApp-v2.3.0.apk > ClasseApp-v2.3.0.apk.sha256)
+
+      - name: Disponibilizar APK e associação pública
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClasseApp-Android-v2.3.0
+          path: |
+            android-dist/ClasseApp-v2.3.0.apk
+            android-dist/ClasseApp-v2.3.0.apk.sha256
+            android-dist/assetlinks.json
+          if-no-files-found: error
+          retention-days: 30
