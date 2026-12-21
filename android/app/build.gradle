@@ -11,8 +11,11 @@ android {
         applicationId 'com.mestreudk.classeapp'
         minSdk 24
         targetSdk 36
-        versionCode 20300
+        versionCode 20301
         versionName '2.3.0'
+    }
+    sourceSets {
+        main.assets.srcDir layout.buildDirectory.dir("generated/offlineAssets")
     }
     buildTypes {
         release {
@@ -27,5 +30,19 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+
 }
+
+// Empacota o mesmo shell público usado pelo servidor, sem dados de contas.
+tasks.register('prepareOfflineAssets', Copy) {
+    from('../../templates/offline.html') {
+        into 'offline'
+        filter { line -> line.replace('{{ app_version }}', '2.3.0') }
+    }
+    from('../../static') {
+        into 'offline/static'
+        include 'styles.css', 'password_visibility.css', 'js/password_visibility.js', 'js/db.js', 'js/vault.js', 'js/offline_frequencia.js', 'js/offline_access.js', 'js/frequencia.js', 'js/offline_workspace.js', 'js/offline_academico.js', 'js/offline_relatorios.js'
+    }
+    into layout.buildDirectory.dir('generated/offlineAssets')
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('prepareOfflineAssets') }

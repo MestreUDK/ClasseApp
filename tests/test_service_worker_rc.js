@@ -39,7 +39,7 @@ function montar(){
     const a=montar();
     await a.dispatch('install');
     assert.equal(a.stores.get(a.cache).size,a.core.length);
-    assert.equal(a.version,'2.2.34');
+    assert.equal(a.version,'2.3.0');
     assert.ok(a.pulou());
     assert.ok(a.pedidos.every(r=>r.credentials==='omit'&&r.redirect==='error'&&r.cache==='reload'));
     const n=a.pedidos.length;
@@ -47,7 +47,7 @@ function montar(){
     assert.equal((await a.get('/static/js/db.js','cors')).status,200);
     assert.equal(a.pedidos.length,n);
     // Nunca interceptar APIs, /health, POST, outros domínios ou estáticos não essenciais.
-    for(const path of ['/api','/api/turmas','/health','/static/js/home.js','/static/js/db.js?v=2.2.34'])
+    for(const path of ['/api','/api/turmas','/health','/static/js/home.js','/static/js/db.js?v=2.3.0'])
         assert.equal(a.get(path),undefined,path);
     assert.equal(a.get('/offline','navigate','POST'),undefined);
     assert.equal(a.dispatch('fetch',{request:new RequestFake('https://outro.test/offline',{mode:'navigate'})}),undefined);

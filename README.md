@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.2.34` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.3.0` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -306,10 +306,4 @@ ainda não foi criada; não apague o armazenamento dos navegadores existentes.
 
 ### ClasseApp Android (v2.3.0)
 
-O projeto `android/` usa Trusted Web Activity sobre o PWA da Discloud.
-O servidor mantém a versão Web 2.2.34; Android tem versionName 2.3.0.
-Compile a versão assinada pelo workflow manual **ClasseApp Android - APK assinado**.
-O artifact contém APK, hash e associação pública `assetlinks.json`.
-Publique esse JSON em `static/assetlinks.json` e faça rebuild para disponibilizá-lo
-em `/.well-known/assetlinks.json`. Não adicione chaves de assinatura ao repositório.
-Consulte [Android v2.3.0](docs/ANDROID-V2.3.0.md) para todas as instruções.
+O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.0 (versionCode Android 20301). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android v2.3.0](docs/ANDROID-V2.3.0.md).
