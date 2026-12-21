@@ -25,24 +25,39 @@ def carregar_gerador():
 def test_identidade_app_e_origem_declarada():
     gradle = (ANDROID/'app/build.gradle').read_text()
     assert f"applicationId '{PACKAGE}'" in gradle
-    assert "versionName '2.3.0'" in gradle
+    assert "versionName '2.3.1'" in gradle
     manifest = ET.parse(ANDROID/'app/src/main/AndroidManifest.xml').getroot()
     app = manifest.find('application')
     assert app.get(NS+'allowBackup') == 'false'
-    assert manifest.find('uses-permission') is None
+    permissions = {el.get(NS+'name') for el in manifest.findall('uses-permission')}
+    assert permissions == {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE'}
+    assert app.get(NS+'usesCleartextTraffic') == 'false'
     launcher = app.find('activity')
-    metas = {m.get(NS+'name'): m.get(NS+'value') or m.get(NS+'resource')
-             for m in launcher.findall('meta-data')}
-    assert metas['android.support.customtabs.trusted.DEFAULT_URL'] == ORIGIN+'/'
-    data = launcher.find("./intent-filter/data")
-    assert data.get(NS+'scheme') == 'https'
-    assert data.get(NS+'host') == 'classeapp.discloud.app'
-    provider = app.find('provider')
-    assert provider.get(NS+'authorities') == PACKAGE+'.fileprovider'
-    assert provider.get(NS+'exported') == 'false'
-    strings = ET.parse(ANDROID/'app/src/main/res/values/strings.xml')
-    statements = json.loads(strings.find(".//string[@name='asset_statements']").text.replace(chr(92)+'"', '"'))
-    assert statements[0]['target']['site'] == ORIGIN
+    assert launcher.get(NS+'name') == '.MainActivity'
+    assert launcher.find("./intent-filter/action").get(NS+'name') == 'android.intent.action.MAIN'
+    java = (ANDROID/'app/src/main/java/com/mestreudk/classeapp/MainActivity.java').read_text()
+    assert 'HOST = "classeapp.discloud.app"' in java
+    assert 'setAllowFileAccess(false)' in java and 'setAllowContentAccess(false)' in java
+    assert 'MIXED_CONTENT_NEVER_ALLOW' in java
+    assert 'setAcceptThirdPartyCookies(web,false)' in java
+    assert 'ServiceWorkerController.getInstance()' in java
+    assert 'return offline ? unavailable() : null' in java
+    assert 'versionCode 20302' in gradle
+
+
+def test_shell_apk_empacota_todos_os_recursos():
+    gradle = (ANDROID/'app/build.gradle').read_text()
+    java = (ANDROID/'app/src/main/java/com/mestreudk/classeapp/MainActivity.java').read_text()
+    html = (ROOT/'templates/offline.html').read_text()
+    recursos = set(re.findall(r'(?:src|href)="(/static/[^"]+)"', html))
+    assert recursos
+    for recurso in recursos:
+        assert (ROOT/recurso.lstrip('/')).is_file()
+        assert f"'{recurso.removeprefix('/static/')}'" in gradle
+        assert f'"{recurso}"' in java
+    assert "/__classeapp_apk__/static/" in gradle
+    assert "connect-src 'none'" in java
+    assert 'prefer_local' in java
 
 
 def test_gerar_associacao_do_certificado():

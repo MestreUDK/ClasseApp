@@ -20,7 +20,7 @@ def test_health_sem_cache_e_sem_promessa_de_banco(client):
     r = client.get('/health')
     assert r.status_code == 200
     assert r.json['status'] == 'online'
-    assert r.json['version'] == '2.3.0'
+    assert r.json['version'] == '2.3.1'
     assert r.json['database_checked'] is False
     assert r.headers['Cache-Control'] == 'no-store'
 
@@ -28,7 +28,7 @@ def test_health_sem_cache_e_sem_promessa_de_banco(client):
 def test_shell_publico_versionado(client):
     r = client.get('/offline')
     assert r.status_code == 200
-    assert 'Espaço offline · 2.3.0' in r.get_data(as_text=True)
+    assert 'Espaço offline · 2.3.1' in r.get_data(as_text=True)
     assert 'Set-Cookie' not in r.headers
     assert 'no-store' not in r.headers.get('Cache-Control', '')
     sw = client.get('/sw.js')

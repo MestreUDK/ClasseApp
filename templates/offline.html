@@ -61,6 +61,8 @@
     .toolbar button { text-align:center; }
     @media(max-width:580px){ .toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
+  <link rel="stylesheet" href="/static/offline_aparencia.css">
+  <script src="/static/js/offline_aparencia.js" defer></script>
   <script src="/static/js/db.js" defer></script>
   <script src="/static/js/vault.js" defer></script>
   <script src="/static/js/offline_access.js" defer></script>
@@ -73,11 +75,11 @@
 <body>
 <div class="app">
   <header><div class="brand">ClasseApp <span class="tag">Espaço offline · {{ app_version }}</span></div><a class="button" href="/">Voltar ao ClasseApp online</a></header>
-  <h1>Seus dados disponíveis no dispositivo</h1>
-  <p class="muted">Navegue entre turmas, alunos e alterações locais sem precisar abrir páginas autenticadas. Ele utiliza a cópia baixada anteriormente e utiliza a senha do ClasseApp configurada para o cofre nas Configurações. Se o desbloqueio desta aba ainda estiver válido, não será necessário digitá-la novamente.</p>
-  <p class="warning">Consulte e edite turmas, alunos, notas, diário e faça a chamada de frequência sem conexão. A seção Relatórios gera uma prévia do Mapa Final e um Excel local, usando notas, recuperações e frequências do ano escolhido. Esses resultados podem incluir alterações pendentes e <strong>não substituem a exportação oficial online</strong>. Nenhuma edição é enviada sem sua confirmação.</p>
+  <h1>Turmas e registros locais</h1>
+  <p class="muted">Trabalhe com a última cópia baixada, sem internet. As alterações ficam neste dispositivo até você confirmar a sincronização.</p>
+  
   <section id="offline-desbloqueio" class="panel" aria-label="Desbloquear acesso offline">
-    <h2>Desbloquear dados deste dispositivo</h2>
+    <h2>Entrar offline</h2>
     <p class="muted">Escolha sua conta e informe a senha do ClasseApp cadastrada anteriormente neste dispositivo. O acesso poderá continuar desbloqueado pelo período escolhido nas Configurações.</p>
     <form id="offline-desbloqueio-form" class="unlock-form" autocomplete="off">
       <label>Conta com cópia offline
@@ -89,6 +91,7 @@
       <button type="submit" id="offline-desbloqueio-botao">Desbloquear</button>
     </form>
     <p id="offline-desbloqueio-status" class="muted" role="status" aria-live="polite"></p>
+    <details><summary>Preparar este dispositivo</summary><ol><li>Entre online na sua conta.</li><li>Em <a href="/configuracoes">Configurações</a>, ative o acesso offline com sua senha de login.</li><li>Em <a href="/sincronizacao">Sincronização</a>, baixe as turmas desejadas.</li></ol></details>
   </section>
   <section id="offline-erro" class="panel" hidden role="status"></section>
   <div id="offline-app" hidden>
@@ -114,7 +117,7 @@
       <div id="offline-relatorios" hidden></div>
     </section>
   </div>
-  <p class="footer">Para conferir o ano letivo, atualizar o histórico de frequência ou refletir operações já sincronizadas, conecte-se e use Sincronização → Baixar da nuvem novamente. As cópias e pendências das contas com proteção local configurada são criptografadas no IndexedDB após o primeiro desbloqueio desta atualização. A chave criptográfica fica na memória e, se você ativou um prazo, seu material derivado fica temporariamente na sessão desta aba até vencer ou ser bloqueado. Não use aparelhos compartilhados ou com acesso não confiável. Para baixar uma cópia nova ou sincronizar, conecte-se e acesse Sincronização.</p>
+  <details class="footer"><summary>Segurança e sincronização</summary><p>Para conferir o ano letivo, atualizar o histórico de frequência ou refletir operações já sincronizadas, conecte-se e use Sincronização → Baixar da nuvem novamente. As cópias e pendências das contas com proteção local configurada são criptografadas no IndexedDB após o primeiro desbloqueio desta atualização. A chave criptográfica fica na memória e, se você ativou um prazo, seu material derivado fica temporariamente na sessão desta aba até vencer ou ser bloqueado. Não use aparelhos compartilhados ou com acesso não confiável. Para baixar uma cópia nova ou sincronizar, conecte-se e acesse Sincronização. Os relatórios locais não substituem a exportação oficial online.</p></details>
 </div>
 </body>
 </html>

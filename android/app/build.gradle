@@ -11,8 +11,8 @@ android {
         applicationId 'com.mestreudk.classeapp'
         minSdk 24
         targetSdk 36
-        versionCode 20301
-        versionName '2.3.0'
+        versionCode 20302
+        versionName '2.3.1'
     }
     sourceSets {
         main.assets.srcDir layout.buildDirectory.dir("generated/offlineAssets")
@@ -34,14 +34,14 @@ dependencies {
 }
 
 // Empacota o mesmo shell público usado pelo servidor, sem dados de contas.
-tasks.register('prepareOfflineAssets', Copy) {
+tasks.register('prepareOfflineAssets', Sync) {
     from('../../templates/offline.html') {
         into 'offline'
-        filter { line -> line.replace('{{ app_version }}', '2.3.0') }
+        filter { line -> line.replace('{{ app_version }}', '2.3.1').replace('/static/', '/__classeapp_apk__/static/') }
     }
     from('../../static') {
         into 'offline/static'
-        include 'styles.css', 'password_visibility.css', 'js/password_visibility.js', 'js/db.js', 'js/vault.js', 'js/offline_frequencia.js', 'js/offline_access.js', 'js/frequencia.js', 'js/offline_workspace.js', 'js/offline_academico.js', 'js/offline_relatorios.js'
+        include 'styles.css', 'password_visibility.css', 'js/password_visibility.js', 'js/db.js', 'js/vault.js', 'js/offline_frequencia.js', 'js/offline_access.js', 'js/frequencia.js', 'js/offline_workspace.js', 'js/offline_academico.js', 'js/offline_relatorios.js', 'offline_aparencia.css', 'js/offline_aparencia.js'
     }
     into layout.buildDirectory.dir('generated/offlineAssets')
 }

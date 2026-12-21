@@ -1,7 +1,7 @@
 // Somente o shell público offline e seus recursos estáticos essenciais.
 // As páginas autenticadas e as APIs não passam pelo cache.
-const APP_VERSION = '2.3.0';
-const CACHE_NAME = 'classeapp-static-v2-3-0';
+const APP_VERSION = '2.3.1';
+const CACHE_NAME = 'classeapp-static-v2-3-1';
 const OFFLINE_PAGE = '/offline';
 const CORE_FILES = [
     OFFLINE_PAGE,
@@ -15,7 +15,9 @@ const CORE_FILES = [
     '/static/js/frequencia.js',
     '/static/js/offline_workspace.js',
     '/static/js/offline_academico.js',
-    '/static/js/offline_relatorios.js'
+    '/static/js/offline_relatorios.js',
+    '/static/offline_aparencia.css',
+    '/static/js/offline_aparencia.js'
 ];
 
 function publico(response) {
@@ -91,6 +93,7 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith('/__classeapp_apk__/')) return;
     // Nunca interceptar endpoints API, nem se a URL for aberta na barra de endereços.
     if (url.pathname.startsWith('/api/') || url.pathname === '/health' || url.pathname === '/api') return;
 

@@ -277,7 +277,12 @@
         // SERVICE WORKER
         // =========================
 
-        if ('serviceWorker' in navigator) {
+        if ('serviceWorker' in navigator && navigator.userAgent.includes('ClasseAppAndroid/')) {
+            // APK usa recursos próprios. Remove somente a inscrição do SW desta origem.
+            navigator.serviceWorker.getRegistrations().then(regs => Promise.all(
+                regs.filter(reg => reg.scope === location.origin + '/').map(reg => reg.unregister())
+            )).catch(() => {});
+        } else if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker
                     .register('/sw.js', {updateViaCache: 'none'})

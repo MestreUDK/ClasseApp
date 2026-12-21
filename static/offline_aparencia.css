@@ -1,0 +1,49 @@
+/* Paleta e superfícies compartilhadas conceitualmente com o ClasseApp web.
+   Os seletores do painel offline são isolados para não alterar outros módulos. */
+:root[data-theme=light] {
+    color-scheme:light; --bg:#f4f4f4; --panel:#fff; --panel2:#f4f6f9; --line:#ddd;
+    --fg:#333; --muted:#666; --input:#fff; --accent:#1469ba; --solid:#1469ba;
+}
+:root[data-theme=dark] {
+    color-scheme:dark; --bg:#121212; --panel:#1e1e1e; --panel2:#292929; --line:#444;
+    --fg:#e0e0e0; --muted:#aaa; --input:#2c2c2c; --accent:#69b0ff; --solid:#185ea9;
+}
+:root[data-theme=light][data-layout=studio] {
+    --bg:#f0f4fa; --panel:#fff; --panel2:#e9f0f8; --line:#ccd8e6; --fg:#17263c; --muted:#536780; --input:#fbfdff;
+}
+:root[data-theme=dark][data-layout=studio] {
+    --bg:#101827; --panel:#1c293b; --panel2:#263952; --line:#364b65; --fg:#e9f1ff; --muted:#b0c2d9; --input:#111b2b;
+}
+:root[data-accent=green] {--solid:#146f48;--accent:#146f48}
+:root[data-accent=purple] {--solid:#6c42a9;--accent:#6c42a9}
+:root[data-accent=orange] {--solid:#97580a;--accent:#97580a}
+:root[data-accent=teal] {--solid:#076979;--accent:#076979}
+:root[data-accent=rose] {--solid:#ac3269;--accent:#ac3269}
+:root[data-theme=dark][data-accent=green] {--accent:#75d6a3}
+:root[data-theme=dark][data-accent=purple] {--accent:#c0a4ff}
+:root[data-theme=dark][data-accent=orange] {--accent:#f5bc76}
+:root[data-theme=dark][data-accent=teal] {--accent:#70d4dc}
+:root[data-theme=dark][data-accent=rose] {--accent:#ff9ac5}
+body {background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.app header {background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.app .brand {color:var(--fg)}
+.app .panel, .app .item {box-shadow:0 2px 6px #00000012}
+.app :is(input,select,textarea) {background:var(--input);color:var(--fg);border-color:var(--line);border-radius:8px;padding:10px}
+.app .toolbar {padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.app .toolbar button {background:transparent;border-color:transparent;color:var(--fg)}
+.app .toolbar button[aria-pressed=true],.app .button-primary,.app .unlock-form button,.app .editor .actions button {background:var(--solid)!important;border-color:var(--solid)!important;color:#fff!important}
+.app .item button,.app details a {color:var(--accent)}
+.app .stat {border:1px solid var(--line);background:var(--panel)}
+.app .stat strong {color:var(--accent)}
+.app .chamada-botao {background:var(--input);color:var(--fg)}
+.app .chamada-presente[aria-pressed=true] {background:#157446;color:white}
+.app .chamada-falta[aria-pressed=true] {background:#973f3f;color:white}
+.app .pending {color:#9a5200}
+:root[data-theme=dark] .app .pending {color:#f5d38a}
+.app .footer summary,.app details summary {cursor:pointer;font-weight:600}
+@media(max-width:580px) {
+    .app header {gap:8px}
+    .app header .button {font-size:.86rem;min-height:44px;display:flex;align-items:center}
+    .app .toolbar {gap:5px}
+    .app .toolbar button {padding:9px 6px;font-size:.9rem}
+}

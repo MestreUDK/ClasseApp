@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.3.0` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.3.1` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -282,7 +282,7 @@ Sem alteração nos cálculos, recuperações, exportações ou no banco de dado
 - Nenhuma migração SQL, regra de nota/frequência ou mudança no armazenamento.
   Recarregue o PWA online após publicar.
 
-Próximas etapas: v2.2.34 (validação final pré-APK/RC) e v2.3.0 (Android).
+A validação pré-APK (v2.2.34) e a abertura do Android (v2.3.0) foram concluídas. A v2.3.1 melhora a autonomia local.
 
 
 ### Release Candidate pré-APK (v2.2.34)
@@ -304,6 +304,8 @@ Nenhuma migração SQL. Recarregue online para atualizar o PWA. A versão Androi
 ainda não foi criada; não apague o armazenamento dos navegadores existentes.
 
 
-### ClasseApp Android (v2.3.0)
+### ClasseApp Android (v2.3.1)
 
-O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.0 (versionCode Android 20301). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android v2.3.0](docs/ANDROID-V2.3.0.md).
+O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.1 (versionCode Android 20302). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android v2.3.1](docs/ANDROID-V2.3.0.md).
+
+Na v2.3.1, o shell Android utiliza caminhos exclusivos da versão empacotada, restaura o modo escolhido e pré-seleciona a última conta local desbloqueada. Tema e cor seguem as preferências da conta. A sincronização continua manual. A integração de exportações e importações com o Android será validada em etapa posterior.

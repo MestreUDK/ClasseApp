@@ -10,6 +10,7 @@
     const MARCADOR = 'ClasseApp:acesso-local:v1:';
     const ITERACOES = 310000;
     const SESSAO_CHAVE = 'classeapp:cofre:temporario:v1';
+    const ULTIMA_CONTA = 'classeapp:offline:ultima-conta:v1';
     const PRAZO_CHAVE = 'classeapp:cofre:prazo:v1:';
     const PRAZOS = [0, 5, 15, 30, 60];
     const PRAZO_PADRAO = 30;
@@ -446,6 +447,8 @@
                 return false;
             }
             desbloqueado = usuarioId;
+            // Identificador local, não uma credencial; só gravar após desbloqueio válido.
+            try { localStorage.setItem(ULTIMA_CONTA, usuarioId); } catch (_) {}
             gate.hidden = true;
             document.dispatchEvent(new CustomEvent('classeapp:offline:desbloqueado',
                 {detail: {usuarioId}}));
@@ -466,6 +469,10 @@
                 status.textContent = 'Nenhuma conta configurada. Conecte-se e ative a proteção usando sua senha de login em Configurações.';
             } else {
                 status.textContent = 'A senha da conta desbloqueia apenas o cofre neste dispositivo quando está offline; não inicia sessão no Supabase.';
+                try {
+                    const ultima = localStorage.getItem(ULTIMA_CONTA);
+                    if (contas.some(conta => conta.usuario_id === ultima)) select.value = ultima;
+                } catch (_) {}
                 const sessao = lerSessao();
                 const correspondente = contas.some(conta => conta.usuario_id === sessao?.usuario_id);
                 if (correspondente) {

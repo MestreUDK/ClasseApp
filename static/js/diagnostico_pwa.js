@@ -9,6 +9,7 @@
     const capacidades = document.getElementById('pwa-capacidades');
     const status = document.getElementById('pwa-diagnostico-status');
     const versao = painel.dataset.version;
+    const android = (navigator.userAgent || '').includes('ClasseAppAndroid/');
 
     function consultarWorker() {
         return new Promise((resolve, reject) => {
@@ -50,16 +51,17 @@
         status.textContent = 'Verificando, aguarde...';
         const faltantes = [];
         if (!window.isSecureContext) faltantes.push('contexto seguro (HTTPS)');
-        if (!('serviceWorker' in navigator)) faltantes.push('Service Worker');
+        if (!android && !('serviceWorker' in navigator)) faltantes.push('Service Worker');
         if (!window.indexedDB) faltantes.push('IndexedDB');
         if (!window.crypto?.subtle) faltantes.push('Web Crypto');
-        if (!window.caches) faltantes.push('CacheStorage');
+        if (!android && !window.caches) faltantes.push('CacheStorage');
         capacidades.textContent = faltantes.length ? 'Indisponíveis: ' + faltantes.join(', ') : 'Compatíveis';
         servidor.textContent = 'Consultando...';
         recursos.textContent = 'Verificando...';
         try {
             await Promise.all([consultarServidor(), (async () => {
                 if (faltantes.length) { recursos.textContent = 'Recursos do navegador insuficientes'; return; }
+                if (android) { recursos.textContent = 'Recursos empacotados no APK · confirme abrindo Offline'; return; }
                 try {
                     const dados = await consultarWorker();
                     if (!dados || !Number.isInteger(dados.total) || dados.total <= 0 ||
