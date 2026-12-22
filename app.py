@@ -35,7 +35,7 @@ instalar_diagnostico(app)
 # ==========================================
 # --- NOVO: CONFIGURAÇÃO DE VERSÃO ---
 # ==========================================
-app.config['VERSION'] = '2.3.1'
+app.config['VERSION'] = '2.3.2'
 
 # Context Processor para injetar a variável em todos os templates HTML
 @app.context_processor
