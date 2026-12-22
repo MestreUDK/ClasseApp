@@ -27,7 +27,7 @@ public final class MainActivity extends Activity {
         "/static/styles.css", "/static/password_visibility.css", "/static/js/password_visibility.js",
         "/static/js/db.js", "/static/js/vault.js", "/static/js/offline_frequencia.js",
         "/static/js/offline_access.js", "/static/js/frequencia.js", "/static/js/offline_workspace.js",
-        "/static/js/offline_academico.js", "/static/js/offline_relatorios.js",
+        "/static/js/offline_contexto.js", "/static/js/offline_academico.js", "/static/js/offline_relatorios.js",
         "/static/offline_aparencia.css", "/static/js/offline_aparencia.js"));
     private WebView web;
     private TextView mode;
@@ -129,7 +129,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.1");
+        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.2");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -193,7 +193,15 @@ public final class MainActivity extends Activity {
         open(preferences.getBoolean("prefer_local", false) || !connected());
     }
     @Override protected void onPause() { CookieManager.getInstance().flush(); super.onPause(); }
+    private void closeActivity() { super.onBackPressed(); }
     @Override public void onBackPressed() {
+        String current=web.getUrl();
+        if (offline && current!=null && trusted(Uri.parse(current)) && LOCAL.equals(Uri.parse(current).getPath())) {
+            web.evaluateJavascript("!!(window.ClasseOfflineWorkspace && window.ClasseOfflineWorkspace.voltar())", result -> {
+                if (offline && current.equals(web.getUrl()) && !"true".equals(result)) closeActivity();
+            });
+            return;
+        }
         if (!offline && web.canGoBack()) {
             WebBackForwardList history = web.copyBackForwardList();
             int previous = history.getCurrentIndex()-1;
