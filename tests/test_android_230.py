@@ -25,7 +25,7 @@ def carregar_gerador():
 def test_identidade_app_e_origem_declarada():
     gradle = (ANDROID/'app/build.gradle').read_text()
     assert f"applicationId '{PACKAGE}'" in gradle
-    assert "versionName '2.3.1'" in gradle
+    assert "versionName '2.3.2'" in gradle
     manifest = ET.parse(ANDROID/'app/src/main/AndroidManifest.xml').getroot()
     app = manifest.find('application')
     assert app.get(NS+'allowBackup') == 'false'
@@ -42,7 +42,7 @@ def test_identidade_app_e_origem_declarada():
     assert 'setAcceptThirdPartyCookies(web,false)' in java
     assert 'ServiceWorkerController.getInstance()' in java
     assert 'return offline ? unavailable() : null' in java
-    assert 'versionCode 20302' in gradle
+    assert 'versionCode 20303' in gradle
 
 
 def test_shell_apk_empacota_todos_os_recursos():

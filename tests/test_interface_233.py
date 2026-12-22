@@ -50,3 +50,17 @@ def test_templates_renderizam():
                  'estatisticas','avaliacoes','frequencia','lancamento_notas','configuracoes','perfil',
                  'sincronizacao','compartilhar','visualizar_compartilhado','login','register','offline']:
         assert render(nome), nome
+
+
+def test_menu_e_contexto_offline():
+    tags = render('offline')
+    ids = [a['id'] for _, a in tags if 'id' in a]
+    assert len(ids) == len(set(ids))
+    views = {a['data-view'] for _, a in tags if 'data-view' in a}
+    assert views == {'turmas','alunos','disciplinas','diario','frequencia','notas','relatorios','pendencias'}
+    contexto = {a['data-class-view'] for _, a in tags if 'data-class-view' in a}
+    assert contexto == {'alunos','frequencia','notas','diario','relatorios'}
+    assert all(i in ids for i in ('offline-app','offline-turma-contexto','offline-nav-count','offline-sync-link'))
+    for tag, a in tags:
+        if a.get('id') in ('offline-app','offline-turma-contexto','offline-sync-link'):
+            assert 'hidden' in a

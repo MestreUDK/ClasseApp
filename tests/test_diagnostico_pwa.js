@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('static/js/diagnostico_pwa.js','utf8');
-async function conferir({version='2.3.1',disponiveis=12,total=12,controller=true,network=true,secure=true}={}){
+async function conferir({version='2.3.2',disponiveis=12,total=12,controller=true,network=true,secure=true}={}){
     let clicar;
     const ids=['diagnostico-pwa','pwa-verificar','pwa-servidor','pwa-recursos','pwa-capacidades','pwa-diagnostico-status'];
     const els=Object.fromEntries(ids.map(id=>[id,{textContent:'',disabled:false}]));
-    els['diagnostico-pwa'].dataset={version:'2.3.1'};
+    els['diagnostico-pwa'].dataset={version:'2.3.2'};
     els['pwa-verificar'].addEventListener=(type,fn)=>{assert.equal(type,'click');clicar=fn;};
     class Channel {
         constructor(){
