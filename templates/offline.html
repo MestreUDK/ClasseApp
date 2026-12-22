@@ -66,6 +66,7 @@
   <script src="/static/js/db.js" defer></script>
   <script src="/static/js/vault.js" defer></script>
   <script src="/static/js/offline_access.js" defer></script>
+  <script src="/static/js/offline_contexto.js" defer></script>
   <script src="/static/js/offline_academico.js" defer></script>
   <script src="/static/js/offline_relatorios.js" defer></script>
   <script src="/static/js/offline_frequencia.js" defer></script>
@@ -75,8 +76,7 @@
 <body>
 <div class="app">
   <header><div class="brand">ClasseApp <span class="tag">Espaço offline · {{ app_version }}</span></div><a class="button" href="/">Voltar ao ClasseApp online</a></header>
-  <h1>Turmas e registros locais</h1>
-  <p class="muted">Trabalhe com a última cópia baixada, sem internet. As alterações ficam neste dispositivo até você confirmar a sincronização.</p>
+  
   
   <section id="offline-desbloqueio" class="panel" aria-label="Desbloquear acesso offline">
     <h2>Entrar offline</h2>
@@ -94,29 +94,55 @@
     <details><summary>Preparar este dispositivo</summary><ol><li>Entre online na sua conta.</li><li>Em <a href="/configuracoes">Configurações</a>, ative o acesso offline com sua senha de login.</li><li>Em <a href="/sincronizacao">Sincronização</a>, baixe as turmas desejadas.</li></ol></details>
   </section>
   <section id="offline-erro" class="panel" hidden role="status"></section>
-  <div id="offline-app" hidden>
-    <section class="stats" aria-label="Resumo local"><div class="stat"><strong id="stat-turmas">0</strong><small>Turmas</small></div><div class="stat"><strong id="stat-alunos">0</strong><small>Alunos</small></div><div class="stat"><strong id="stat-edicoes">0</strong><small>Edições pendentes</small></div></section>
-    <p id="offline-info" class="muted" role="status"></p>
-    <nav class="toolbar" aria-label="Navegação offline">
-      <button type="button" data-view="turmas" aria-pressed="true">Turmas</button>
-      <button type="button" data-view="alunos" aria-pressed="false">Alunos</button>
-      <button type="button" data-view="frequencia" aria-pressed="false">Frequência</button>
-      <button type="button" data-view="notas" aria-pressed="false">Notas</button>
-      <button type="button" data-view="diario" aria-pressed="false">Diário</button>
-      <button type="button" data-view="relatorios" aria-pressed="false">Relatórios</button>
-      <button type="button" data-view="pendencias" aria-pressed="false">Alterações pendentes</button>
-      <button type="button" id="offline-refresh">Atualizar dados locais</button>
-      <button type="button" id="offline-bloquear">🔒 Bloquear</button>
-    </nav>
-    <section class="panel">
-      <div class="filters"><h2 id="offline-title">Turmas</h2><input id="offline-filter" type="search" placeholder="Pesquisar nesta seção" aria-label="Pesquisar registros offline"></div>
-      <div id="offline-filtros-turmas" class="toolbar" hidden><label>Ano <select id="offline-filtro-ano"><option value="todos">Todos</option></select></label><label>Situação <select id="offline-filtro-situacao"><option value="todas">Todas</option><option value="ativas">Ativas</option><option value="arquivadas">Arquivadas</option></select></label></div>
+  <main id="offline-app" hidden>
+    <div class="workspace-layout">
+      <nav class="workspace-nav" aria-label="Navegação offline">
+        <button type="button" data-view="turmas" aria-pressed="true"><span>Turmas</span></button>
+        <button type="button" data-view="alunos" aria-pressed="false"><span>Alunos</span></button>
+        <button type="button" data-view="disciplinas" aria-pressed="false"><span>Disciplinas</span></button>
+        <button type="button" data-view="diario" aria-pressed="false"><span>Diário</span></button>
+        <button type="button" data-view="frequencia" aria-pressed="false"><span>Frequência</span></button>
+        <button type="button" data-view="notas" aria-pressed="false"><span>Notas</span></button>
+        <button type="button" data-view="relatorios" aria-pressed="false"><span>Relatórios</span></button>
+        <button type="button" data-view="pendencias" aria-pressed="false"><span>Pendências</span><span id="offline-nav-count" class="nav-count" hidden>0</span></button>
+      </nav>
+      <div class="workspace-content">
+        <div class="workspace-top">
+          <p class="local-status">Cópia local · sincronização manual</p>
+          <div class="workspace-actions">
+            <button type="button" id="offline-refresh">Atualizar</button>
+            <button type="button" id="offline-bloquear">Bloquear</button>
+          </div>
+        </div>
+        <section id="offline-resumo" aria-label="Resumo local">
+          <h1>Visão Geral</h1>
+          <div class="stats"><div class="stat"><small>Turmas na cópia</small><strong id="stat-turmas">0</strong></div><div class="stat"><small>Alunos na cópia</small><strong id="stat-alunos">0</strong></div><div class="stat"><small>Pendências</small><strong id="stat-edicoes">0</strong></div></div>
+        </section>
+        <p id="offline-info" class="muted" role="status"></p>
+        <section id="offline-turma-contexto" class="panel" hidden aria-label="Turma selecionada">
+          <button type="button" id="offline-voltar-turmas" class="context-back">← Todas as turmas</button>
+          <h1 id="offline-contexto-titulo"></h1>
+          <p id="offline-contexto-meta" class="muted"></p>
+          <nav class="context-nav" aria-label="Seções da turma">
+            <button type="button" data-class-view="alunos" aria-pressed="true">Alunos</button>
+            <button type="button" data-class-view="frequencia" aria-pressed="false">Frequência</button>
+            <button type="button" data-class-view="notas" aria-pressed="false">Notas</button>
+            <button type="button" data-class-view="diario" aria-pressed="false">Diário</button>
+            <button type="button" data-class-view="relatorios" aria-pressed="false">Estatísticas</button>
+          </nav>
+        </section>
+        <section class="panel workspace-panel">
+          <div class="filters"><h2 id="offline-title" tabindex="-1">Turmas</h2><input id="offline-filter" type="search" placeholder="Pesquisar nesta seção" aria-label="Pesquisar registros offline"></div>
+      <div id="offline-filtros-turmas" class="toolbar" hidden><button type="button" id="offline-clear-disciplina" hidden>Limpar filtro de disciplina</button><label>Ano <select id="offline-filtro-ano"><option value="todos">Todos</option></select></label><label>Situação <select id="offline-filtro-situacao"><option value="todas">Todas</option><option value="ativas">Ativas</option><option value="arquivadas">Arquivadas</option></select></label></div>
+      <p id="offline-sync-link" hidden><a class="button" href="/sincronizacao">Abrir Central de Sincronização online</a></p>
       <div id="offline-items" class="items" aria-live="polite"></div>
       <div id="offline-frequencia" hidden></div>
       <div id="offline-academico" hidden></div>
       <div id="offline-relatorios" hidden></div>
-    </section>
-  </div>
+        </section>
+      </div>
+    </div>
+  </main>
   <details class="footer"><summary>Segurança e sincronização</summary><p>Para conferir o ano letivo, atualizar o histórico de frequência ou refletir operações já sincronizadas, conecte-se e use Sincronização → Baixar da nuvem novamente. As cópias e pendências das contas com proteção local configurada são criptografadas no IndexedDB após o primeiro desbloqueio desta atualização. A chave criptográfica fica na memória e, se você ativou um prazo, seu material derivado fica temporariamente na sessão desta aba até vencer ou ser bloqueado. Não use aparelhos compartilhados ou com acesso não confiável. Para baixar uma cópia nova ou sincronizar, conecte-se e acesse Sincronização. Os relatórios locais não substituem a exportação oficial online.</p></details>
 </div>
 </body>
