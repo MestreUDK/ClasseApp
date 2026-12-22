@@ -1,5 +1,5 @@
-# ClasseApp Android — v2.3.3: interface compartilhada e login integrado
-Atualize a instalação existente usando o APK assinado pelo mesmo JKS (versionCode 20304). Não é necessário SQL nem alteração de Secrets.
+# ClasseApp Android — v2.3.4: consolidação acadêmica
+Atualize a instalação existente usando o APK assinado pelo mesmo JKS (versionCode 20305). Não é necessário SQL nem alteração de Secrets.
 
 ## O que mudou
 - v2.3.2: navegação por seção e contexto fixo da turma. Abra a turma e alterne entre Alunos, Frequência, Notas, Diário e Estatísticas; os seletores desses módulos respeitam a turma escolhida. Volte para Turmas ou use o menu principal para acessar todas as turmas. Consulte as disciplinas das turmas baixadas; o cadastro e a edição de disciplinas continuam online.
@@ -32,3 +32,9 @@ Dentro do APK, sair e entrar novamente com a senha da conta online também prepa
 Na barra Android, selecione Offline. Se houver uma sessão de cofre válida e cópia, a interface real de Turmas abre automaticamente; caso contrário, faça a autenticação local. Alunos permite editar existentes; Disciplinas mostra as vinculadas à cópia. Gerenciar abre a área acadêmica já existente, com retorno à interface principal. Não há sincronização automática.
 
 Build local: instalar Python 3 e Jinja2 (`python3 -m pip install Jinja2==3.1.6`) antes do Gradle. O workflow já instala a dependência. Não é necessário mudar SQL ou Secrets.
+
+## v2.3.4
+
+No modo offline, abra uma turma pela interface principal. A frequência, as estatísticas e o diário já usam os templates do site. A chamada aceita somente datas do ano baixado; falta não é ausência de marcação. As estatísticas consideram pendências locais e não consultam a rede. O diário permite criar, editar e desfazer exclusões pendentes. Use a Central para envio após revisão.
+
+Avaliações, lançamento de notas e exportações continuam acessíveis pelo espaço offline anterior. Apagar a chamada do dia, alterar vínculos e compartilhar turmas ainda são operações online. A independência total é gradual.

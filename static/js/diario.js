@@ -3,6 +3,7 @@
 let els = {};
 let notasCarregadas = [];
 let notaEmEdicao = null;
+const turmaLocal=window.ClasseLocal?window.ClasseLocalId:null;
 
 document.addEventListener('DOMContentLoaded', () => {
     els = {
@@ -24,7 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
         els.dataReferencia.valueAsDate = new Date();
     }
 
-    carregarOpcoesVincular();
+    if(turmaLocal)els.btnSalvar.disabled=true;
+    carregarOpcoesVincular().then(()=>{if(turmaLocal&&els.selectTurma.value===turmaLocal)els.btnSalvar.disabled=false;});
     carregarNotas();
 
     els.form.addEventListener('submit', handleSalvarNota);
@@ -62,6 +64,7 @@ async function carregarOpcoesVincular() {
             els.selectTurma.appendChild(opt);
         });
 
+        if(turmaLocal){els.selectTurma.value=turmaLocal;els.selectTurma.disabled=true;if(!els.selectTurma.value){els.btnSalvar.disabled=true;throw new Error('Turma fora da cópia local.');}}
         alunos.sort((a, b) => a.nome_completo.localeCompare(b.nome_completo));
 
         alunos.forEach(aluno => {
@@ -80,7 +83,8 @@ async function carregarNotas() {
     els.listaNotas.innerHTML = '<p>Carregando...</p>';
 
     try {
-        const response = await fetch('/api/diario');
+        const response = await fetch('/api/diario'+(turmaLocal?'?turma_id='+encodeURIComponent(turmaLocal):''));
+        if(!response.ok)throw new Error((await response.json()).error||'Erro ao carregar diário.');
         const notas = await response.json();
 
         els.listaNotas.innerHTML = '';
@@ -95,8 +99,8 @@ async function carregarNotas() {
             const div = document.createElement('div');
             div.className = 'nota-card';
 
-            const dataRegistro = new Date(nota.created_at).toLocaleDateString('pt-BR');
-            const horaRegistro = new Date(nota.created_at).toLocaleTimeString('pt-BR', {
+            const dataRegistro = new Date(nota.created_at||nota.data_referencia).toLocaleDateString('pt-BR');
+            const horaRegistro = new Date(nota.created_at||nota.data_referencia).toLocaleTimeString('pt-BR', {
                 hour: '2-digit',
                 minute: '2-digit'
             });
@@ -134,20 +138,36 @@ async function carregarNotas() {
                 <div class="nota-conteudo">${escapeHTML(nota.conteudo || '')}</div>
             `;
 
-            div.querySelector('[data-editar]').addEventListener('click', () => editarNota(nota.id));
-            div.querySelector('[data-excluir]').addEventListener('click', () => deletarNota(nota.id));
+            if(window.ClasseLocal&&nota._pendente){
+                const status=document.createElement('p');status.textContent=nota._excluido?'Exclusão pendente':nota._conflito?'Conflito · resolver na Central de Sincronização':'Alteração pendente de sincronização';
+                div.append(status);
+            }
+            if(window.ClasseLocal&&nota._excluido){
+                div.querySelector('[data-excluir]').remove();
+                const botao=div.querySelector('[data-editar]');botao.textContent='Desfazer exclusão';
+                botao.addEventListener('click',async()=>{
+                    try{const r=await fetch('/api/diario/'+encodeURIComponent(nota.id)+'/restaurar',{method:'POST'});
+                    if(!r.ok)throw new Error((await r.json()).error);await carregarNotas();}
+                    catch(e){alert(e.message);}
+                });
+            }else{
+                div.querySelector('[data-editar]').addEventListener('click', () => editarNota(nota.id));
+                div.querySelector('[data-excluir]').addEventListener('click', () => deletarNota(nota.id));
+            }
             els.listaNotas.appendChild(div);
         });
 
     } catch (error) {
         console.error(error);
-        els.listaNotas.innerHTML = '<p>Erro ao carregar notas.</p>';
+        els.listaNotas.textContent=error.message||'Erro ao carregar notas.';
     }
 }
 
 async function handleSalvarNota(e) {
     e.preventDefault();
 
+    if(els.btnSalvar.disabled)return;
+    els.btnSalvar.disabled=true;
     const dados = {
         titulo: els.titulo.value,
         data_referencia: els.dataReferencia.value,
@@ -175,13 +195,13 @@ async function handleSalvarNota(e) {
     } catch (error) {
         alert(error.message);
         if (/Conflito|Revisão/i.test(error.message)) await carregarNotas();
-    }
+    } finally {els.btnSalvar.disabled=false;}
 }
 
 window.deletarNota = async function(id) {
     if (!confirm('Tem certeza que deseja excluir esta anotação?')) return;
     const registro = notasCarregadas.find(item => String(item.id) === String(id));
-    if (!Number.isInteger(registro?.revision) || registro.revision < 1) {
+    if (!Number.isInteger(registro?.revision) || (registro.revision < 1 && !(window.ClasseLocal&&registro._criado&&registro.revision===0))) {
         alert('Revisão não disponível. Atualize o diário e tente novamente.');
         return;
     }
@@ -224,6 +244,7 @@ function editarNota(id) {
 function cancelarEdicao() {
     notaEmEdicao = null;
     els.form.reset();
+    if(turmaLocal)els.selectTurma.value=turmaLocal;
     els.dataReferencia.valueAsDate = new Date();
     els.tituloForm.textContent = 'Nova Anotação';
     els.btnSalvar.textContent = 'Salvar Nota';

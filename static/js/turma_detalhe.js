@@ -1,7 +1,7 @@
 // static/js/turma_detalhe.js
 
 // Pega o ID da turma da URL
-const TURMA_ID = window.location.pathname.split('/')[2];
+const TURMA_ID = window.ClasseLocal ? window.ClasseLocalId : window.location.pathname.split('/')[2];
 
 // Estado Global
 let TODOS_ALUNOS = []; 
@@ -26,17 +26,22 @@ document.addEventListener('DOMContentLoaded', () => {
     els.linkStats.href = `/turma/${TURMA_ID}/estatisticas`;
     els.linkNotas.href = `/turma/${TURMA_ID}/avaliacoes`; // <-- ADICIONADO
 
+    if(window.ClasseLocal) {
+        document.getElementById('link-diario-local').href='/__classeapp_apk__/web/diario?id='+encodeURIComponent(TURMA_ID);
+        document.getElementById('link-relatorio-local').href='/__classeapp_apk__/offline?workspace=1&view=relatorios&turma='+encodeURIComponent(TURMA_ID);
+    }
+
     // Carrega dados
     Promise.all([
         carregarDetalhesTurma(),
-        carregarTodosAlunos(), 
+        ...(window.ClasseLocal ? [] : [carregarTodosAlunos()]), 
         carregarAlunosVinculados() 
     ]).then(() => {
-        renderizarBusca();
+        if(!window.ClasseLocal)renderizarBusca();
     });
 
     // Event Listeners
-    els.inputBusca.addEventListener('keyup', renderizarBusca);
+    if(!window.ClasseLocal)els.inputBusca.addEventListener('keyup', renderizarBusca);
 });
 
 // --- API CALLS ---
@@ -94,7 +99,8 @@ async function carregarAlunosVinculados() {
                 <button class="remover" type="button">Remover</button>
             `;
             li.querySelector('span').textContent = aluno.nome_completo;
-            li.querySelector('button').addEventListener('click', () => handleRemover(item.id, aluno.id));
+            if(window.ClasseLocal)li.querySelector('button').remove();
+            else li.querySelector('button').addEventListener('click', () => handleRemover(item.id, aluno.id));
             els.listaVinculados.appendChild(li);
         });
     } catch (err) {

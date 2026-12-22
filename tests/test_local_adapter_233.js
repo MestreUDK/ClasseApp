@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
     const snapshot={turmas:[{id:1,nome:'6º',ano_letivo:2026,disciplinas:{id:9,nome:'Matemática'},revision:1}],
         alunos:[{id:2,nome_completo:'Aluno A',revision:4}],vinculos:[{turma_id:1,aluno_id:2}],
         frequencias:[{turma_id:1,aluno_id:2,data:'2026-12-01',presente:true}]};
-    const context={URL,Response,console,location:{pathname:'/__classeapp_apk__/web/turmas',origin:'https://classeapp.discloud.app',replace:p=>redirected=p},
+    const context={URL,URLSearchParams,Response,console,location:{pathname:'/__classeapp_apk__/web/turmas',origin:'https://classeapp.discloud.app',replace:p=>redirected=p},
         sessionStorage:{getItem:()=>conta},document:{documentElement:{dataset:{}},body:{replaceChildren(){}},addEventListener(){}},
         addEventListener(){},ClasseOfflineAccess:{restaurarAcessoLocal:async id=>id===conta,estaDesbloqueado:id=>unlocked&&id===conta},
         obterSnapshot:async id=>{assert.equal(id,conta);return snapshot;},

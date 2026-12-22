@@ -1,6 +1,7 @@
 // static/js/estatisticas.js
 
-const TURMA_ID = window.location.pathname.split('/')[2];
+const TURMA_ID = window.ClasseLocal ? window.ClasseLocalId : window.location.pathname.split('/')[2];
+let rodadaStats=0;
 
 let els = {};
 
@@ -174,6 +175,7 @@ function intervaloMeses(ano, mesInicial, mesFinal) {
 }
 
 async function carregarEstatisticas() {
+    const rodada=++rodadaStats;
     try {
         els.status.textContent = 'Carregando dados...';
         els.status.style.display = 'block';
@@ -216,12 +218,14 @@ async function carregarEstatisticas() {
             throw new Error(dados.error || 'Erro ao carregar estatísticas.');
         }
 
+        if(rodada!==rodadaStats)return;
         renderizarFrequencia(dados.frequencia || []);
         renderizarNotas(dados.notas || { periodos: [] });
 
     } catch (error) {
         console.error(error);
 
+        if(rodada!==rodadaStats)return;
         els.status.textContent = `Erro: ${error.message}`;
         els.status.style.color = 'red';
 

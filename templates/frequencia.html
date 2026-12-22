@@ -7,11 +7,16 @@
 
     <a href="" id="link-voltar" class="botao-acao" style="margin-bottom: 1em; background-color: #6c757d;">Voltar para Turma</a>
 
+    {% if not apk_local %}
     <p><a href="/offline" class="botao-acao" style="background:#216c9f;margin:0 0 12px;display:inline-block">📱 Fazer chamada no Espaço offline protegido</a></p>
+    {% else %}
+    <p>Selecione P ou F. Alunos sem marcação não contam como faltas. O envio é manual pela Central de Sincronização.</p>
+    {% endif %}
     <div class="chamada-container">
         <h2>Data da Chamada</h2>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <input type="date" id="data-picker" style="margin-bottom: 0; max-width: 200px;">
+            {% if not apk_local %}
             <a href="#" id="link-exportar" class="botao-acao" style="background-color: #17a2b8; margin: 0;">
                 Exportar .xlsx
             </a>
@@ -19,6 +24,9 @@
             <button id="btn-apagar-dia" class="botao-acao" style="background-color: #dc3545; margin: 0; color: white; border: none; cursor: pointer;">
                 Apagar Dia
             </button>
+            {% else %}
+            <a href="/relatorios" id="link-exportar" class="botao-acao">Relatórios offline</a>
+            {% endif %}
         </div>
 
         <ul id="lista-chamada" style="margin-top: 1.5em;">
@@ -34,9 +42,11 @@
 {% endblock %}
 
 {% block scripts %}
+    {% if not apk_local %}
     <script src="{{ url_for('static', filename='js/db.js', v=app_version) }}"></script>
     <script src="{{ url_for('static', filename='js/vault.js', v=app_version) }}"></script>
     <script src="{{ url_for('static', filename='js/offline_access.js', v=app_version) }}"></script> 
     <script>window.CLASSE_USUARIO_ID = {{ current_user.id|string|tojson }};</script>
+    {% endif %}
 <script src="{{ url_for('static', filename='js/frequencia.js', v=app_version) }}"></script>
 {% endblock %}

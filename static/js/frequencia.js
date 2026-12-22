@@ -1,6 +1,8 @@
 // static/js/frequencia.js
 
-const TURMA_ID = window.location.pathname.split('/')[2];
+const TURMA_ID = window.ClasseLocal ? window.ClasseLocalId : window.location.pathname.split('/')[2];
+let leituraChamada=0;
+const APK_LOCAL_MANUAL=Boolean(window.ClasseLocal||(navigator.userAgent||'').includes('ClasseAppAndroid/'));
 let els = {};
 const revisoesFrequencia = new Map();
 
@@ -20,12 +22,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('.chamada-container').prepend(els.statusConexao);
 
     // Monitora conexão
-    window.addEventListener('online', syncPendentes);
+    if(!APK_LOCAL_MANUAL)window.addEventListener('online', syncPendentes);
     window.addEventListener('offline', atualizarStatusConexao);
     atualizarStatusConexao();
 
     els.linkVoltar.href = `/turma/${TURMA_ID}`;
-    els.picker.valueAsDate = new Date();
+    if(window.ClasseLocal){
+        const now=new Date();
+        els.picker.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+    }else els.picker.valueAsDate = new Date();
 
     carregarDetalhesTurma().then(() => {
         carregarChamada(); carregarHistoricoDatas(); atualizarLinkExportar();
@@ -37,12 +42,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Tenta sincronizar ao abrir a página
-    if (navigator.onLine) syncPendentes();
+    if (!APK_LOCAL_MANUAL && navigator.onLine) syncPendentes();
 });
 
 function atualizarStatusConexao() {
+    if(window.ClasseLocal) {
+        els.statusConexao.textContent='Dados locais · envio manual pela Central de Sincronização';
+        els.statusConexao.style.cssText='display:block;padding:8px;background:#fff3cd;color:#664d03;margin-bottom:10px;border-radius:4px';
+        return;
+    }
     if (navigator.onLine) {
-        els.statusConexao.textContent = "🟢 Online - Sincronizando...";
+        els.statusConexao.textContent = APK_LOCAL_MANUAL ? "Online · pendências na Central de Sincronização" : "🟢 Online - Sincronizando...";
         els.statusConexao.style.backgroundColor = "#d4edda";
         els.statusConexao.style.color = "#155724";
         setTimeout(() => { els.statusConexao.style.display = 'none'; }, 3000);
@@ -55,6 +65,7 @@ function atualizarStatusConexao() {
 }
 
 function atualizarLinkExportar() {
+    if(window.ClasseLocal){els.linkExportar.href='/__classeapp_apk__/offline?workspace=1&view=relatorios&turma='+encodeURIComponent(TURMA_ID);return;}
     const dataSelecionada = els.picker.value;
     if (dataSelecionada) {
         els.linkExportar.href = `/api/exportar/turma/${TURMA_ID}/frequencia?data=${dataSelecionada}`;
@@ -64,7 +75,7 @@ function atualizarLinkExportar() {
 // --- SINCRONIZAÇÃO ---
 let sincronizacaoEmAndamento = false;
 async function syncPendentes() {
-    if (!navigator.onLine || sincronizacaoEmAndamento ||
+    if (APK_LOCAL_MANUAL || !navigator.onLine || sincronizacaoEmAndamento ||
         typeof getPendentes !== 'function') return;
 
     sincronizacaoEmAndamento = true;
@@ -129,6 +140,7 @@ async function carregarDetalhesTurma() {
         const turma = await response.json();
         const ano = Number(turma.ano_letivo);
         const anoHoje = Number(els.picker.value.slice(0,4));
+        if(window.ClasseLocal&&ano){els.picker.min=ano+'-01-01';els.picker.max=ano+'-12-31';}
         if (ano && ano !== anoHoje) els.picker.value = `${ano}-${ano < anoHoje ? '12-31' : '01-01'}`;
         els.titulo.textContent = `Frequência: ${turma.nome} — ${turma.ano_letivo}${turma.arquivada ? ' (arquivada)' : ''}`;
     } catch (error) {
@@ -160,6 +172,7 @@ async function carregarHistoricoDatas() {
 }
 
 async function carregarChamada() {
+    const leitura=++leituraChamada;
     els.listaChamada.innerHTML = '<li>Carregando...</li>';
     const dataSelecionada = els.picker.value;
 
@@ -169,6 +182,8 @@ async function carregarChamada() {
             fetch(`/api/frequencia?turma_id=${TURMA_ID}&data=${dataSelecionada}`)
         ]);
 
+        if(leitura!==leituraChamada)return;
+        if(window.ClasseLocal&&(!respAlunos.ok||!respFreq.ok))throw new Error((await (!respAlunos.ok?respAlunos:respFreq).json()).error);
         const alunosVinculados = await respAlunos.json();
 
         // ==========================================
@@ -178,16 +193,21 @@ async function carregarChamada() {
 
         // Se estiver offline, o respFreq pode falhar ou vir vazio, tratamos isso
         let frequenciaMap = new Map();
-        revisoesFrequencia.clear();
+        let pendenciasMap=new Map();
+        const novasRevisoes=new Map();
 
         try {
             const registrosFrequencia = await respFreq.json();
             registrosFrequencia.forEach(reg => {
-                frequenciaMap.set(reg.aluno_id, reg.presente);
-                revisoesFrequencia.set(`${dataSelecionada}:${reg.aluno_id}`, reg.revision);
+                frequenciaMap.set(String(reg.aluno_id), reg.presente);
+                if(reg._pendente)pendenciasMap.set(String(reg.aluno_id),reg._conflito?'Conflito':'Pendente');
+                novasRevisoes.set(`${dataSelecionada}:${reg.aluno_id}`, reg.revision);
             });
         } catch(e) { console.log("Sem dados online de freq."); }
 
+        if(leitura!==leituraChamada)return;
+        revisoesFrequencia.clear();
+        novasRevisoes.forEach((v,k)=>revisoesFrequencia.set(k,v));
         els.listaChamada.innerHTML = '';
 
         if (alunosVinculados.length === 0) {
@@ -197,7 +217,7 @@ async function carregarChamada() {
 
         alunosVinculados.forEach(item => {
             const aluno = item.alunos;
-            const estaPresente = frequenciaMap.get(aluno.id) || false;
+            const estaPresente = frequenciaMap.get(String(aluno.id));
 
             const li = document.createElement('li');
             li.className = 'aluno-item';
@@ -206,14 +226,19 @@ async function carregarChamada() {
                 <span class="aluno-nome"></span>
                 <div class="botoes-frequencia">
                     <button 
-                        class="presente ${estaPresente ? 'active' : ''}" 
+                        class="presente ${estaPresente === true ? 'active' : ''}" 
                         type="button">P</button>
                     <button 
-                        class="ausente ${!estaPresente ? 'active' : ''}" 
+                        class="ausente ${estaPresente === false ? 'active' : ''}" 
                         type="button">F</button>
                 </div>
             `;
             li.querySelector('.aluno-nome').textContent = aluno.nome_completo;
+            if(window.ClasseLocal){
+                const label=document.createElement('small');
+                label.textContent=' · '+(pendenciasMap.get(String(aluno.id))||(estaPresente===undefined?'Não marcada':'Na cópia'));
+                li.querySelector('.aluno-nome').append(label);
+            }
             li.querySelector('.presente').addEventListener('click', e => marcarPresenca(e.currentTarget, aluno.id, true));
             li.querySelector('.ausente').addEventListener('click', e => marcarPresenca(e.currentTarget, aluno.id, false));
             els.listaChamada.appendChild(li);
@@ -221,12 +246,29 @@ async function carregarChamada() {
 
     } catch (error) {
         console.error('Erro:', error);
+        if(leitura!==leituraChamada)return;
+        if(window.ClasseLocal){els.listaChamada.textContent=error.message||'Não foi possível carregar a cópia.';return;}
         els.listaChamada.innerHTML = '<li>Você está offline e a lista de alunos não está em cache. Conecte-se uma vez para carregar.</li>';
     }
 }
 
 // --- AÇÕES ---
 async function marcarPresenca(botaoClicado, alunoId, statusPresenca) {
+    if(window.ClasseLocal){
+        const data=els.picker.value,pai=botaoClicado.parentNode;
+        if(!data||!els.picker.checkValidity())return alert('Escolha uma data do ano letivo.');
+        pai.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try {
+            const r=await fetch('/api/frequencia',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({turma_id:TURMA_ID,aluno_id:alunoId,data,presente:statusPresenca,
+                    revision:revisoesFrequencia.get(data+':'+alunoId)??0})});
+            const result=await r.json();
+            if(!r.ok)throw new Error(result.error);
+            await carregarHistoricoDatas();
+        } catch(error){alert(error.message||'A chamada não foi salva.');}
+        finally {if(els.picker.value===data)await carregarChamada();}
+        return;
+    }
     // 1. UI Optimista (Muda a cor na hora)
     const pai = botaoClicado.parentNode;
     pai.querySelector('.presente').classList.remove('active');
@@ -291,7 +333,7 @@ async function marcarPresenca(botaoClicado, alunoId, statusPresenca) {
 // ==========================================
 // --- NOVO: AÇÃO DE APAGAR FREQUÊNCIA ---
 // ==========================================
-document.getElementById('btn-apagar-dia').addEventListener('click', async () => {
+document.getElementById('btn-apagar-dia')?.addEventListener('click', async () => {
     const dataSelecionada = els.picker.value;
     if (!dataSelecionada) return;
     

@@ -49,6 +49,7 @@ async function carregarAlunos() {
         const alunos = await response.json();
         listaAlunosCache = alunos;
         renderizarLista(alunos);
+        if(window.ClasseLocal&&window.ClasseLocalId){const a=alunos.find(a=>String(a.id)===window.ClasseLocalId);window.ClasseLocalId='';if(a)window.prepararEdicao(a);}
     } catch (error) {
         console.error('Erro:', error);
         els.lista.innerHTML = '<p style="color: red;">Erro ao carregar alunos.</p>';

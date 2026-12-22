@@ -14,7 +14,7 @@
 
     <title>{% block title %}Classe App{% endblock %}</title>
     {% if apk_local %}
-    {% for js in ["db", "vault", "offline_access", "local_adapter"] %}
+    {% for js in ["db", "vault", "offline_access", "offline_relatorios", "local_academico_api", "local_adapter"] %}
     <script src="{{ url_for('static', filename='js/'+js+'.js', v=app_version) }}"></script>
     {% endfor %}
     {% else %}

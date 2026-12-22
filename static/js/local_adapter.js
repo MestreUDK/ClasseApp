@@ -16,6 +16,8 @@
     ready.then(ok=>{if(!ok)lock();});
     window.addEventListener('pageshow',()=>ready.then(ok=>{if(!ok||!access.estaDesbloqueado(conta))lock();}));
     window.ClasseLocal=true;
+    window.ClasseLocalId=new URLSearchParams(location.search).get('id')||'';
+    window.CLASSE_USUARIO_ID=conta;
     const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
     const eq=(a,b)=>String(a)===String(b);
     const fields=['nome_completo','matricula','telefone','email','data_nascimento','aniversario_dia_mes','detalhes'];
@@ -32,6 +34,87 @@
             const rows=tipo=>(snap[tipo]||[]).map(r=>({...r,...draft(tipo,r.id)?.dados}));
             const turmas=rows('turmas').map(t=>({...t,ano_letivo:t.ano_letivo??snap.ano_letivo}));
             const alunos=rows('alunos');
+            const ac=window.ClasseLocalAcademico;
+            const scoped=url.pathname.match(/^\/api\/turmas?\/([^/]+)(?:\/(alunos_vinculados|datas_chamada|stats))?$/);
+            if(scoped&&method==='GET'){
+                const turma=turmas.find(t=>eq(t.id,decodeURIComponent(scoped[1])));
+                if(!turma)return response({error:'Turma fora da cópia local.'},404);
+                const op=scoped[2];
+                if(!op)return response(turma);
+                if(op==='alunos_vinculados')return response(ac.vinculados(snap,turma,alunos));
+                if(!Array.isArray(snap.frequencias)||!Array.isArray(snap.vinculos))return response({error:'Baixe uma cópia atualizada com frequência e vínculos.'},409);
+                const fila=(await getPendentes()).filter(p=>p.usuario_id===conta);
+                if(!access.estaDesbloqueado(conta)){lock();return response({error:'Cofre bloqueado.'},401);}
+                if(op==='datas_chamada')return response([...new Set(ac.chamadas(snap,turma,fila,conta).map(f=>f.data))].sort().reverse().map(data_chamada=>({data_chamada})));
+                if(op==='stats'){
+                    const academicas=await listarEdicoesAcademicas(conta);
+                    if(!access.estaDesbloqueado(conta)){lock();return response({error:'Cofre bloqueado.'},401);}
+                    return response(ac.stats(snap,turma,alunos,edicoes,academicas,fila,conta,url.searchParams.get('inicio'),url.searchParams.get('fim'),window.ClasseRelatoriosOffline));
+                }
+            }
+            if(url.pathname==='/api/frequencia'&&['GET','POST'].includes(method)){
+                const dados=method==='POST'?JSON.parse(options.body||'{}'):Object.fromEntries(url.searchParams);
+                const turma=turmas.find(t=>eq(t.id,dados.turma_id));
+                if(!turma)return response({error:'Turma fora da cópia local.'},404);
+                if(!Array.isArray(snap.vinculos)||!Array.isArray(snap.frequencias))return response({error:'Cópia sem frequência ou vínculos.'},409);
+                if(!ac.validDate(dados.data)||Number(dados.data.slice(0,4))!==ac.ano(snap,turma))return response({error:'Data fora do ano letivo da cópia.'},400);
+                const fila=(await getPendentes()).filter(p=>p.usuario_id===conta);
+                if(!access.estaDesbloqueado(conta)){lock();return response({error:'Cofre bloqueado.'},401);}
+                const registros=ac.chamadas(snap,turma,fila,conta).filter(f=>f.data===dados.data);
+                if(method==='GET')return response(registros);
+                const aluno=ac.vinculados(snap,turma,alunos).find(v=>eq(v.aluno_id,dados.aluno_id));
+                if(!aluno||typeof dados.presente!=='boolean')return response({error:'Aluno não vinculado ou marcação inválida.'},400);
+                const anterior=registros.find(f=>eq(f.aluno_id,aluno.aluno_id));
+                const revision=anterior?.revision??0;
+                if(!Number.isInteger(revision)||revision<0||dados.revision!==revision)return response({error:'Revisão inválida. Recarregue a chamada.'},409);
+                if(anterior?._conflito)return response({error:'Resolva o conflito na Central de Sincronização.'},409);
+                const payload={turma_id:turma.id,aluno_id:aluno.aluno_id,data:dados.data,presente:dados.presente,revision};
+                await salvarFrequenciaUnica({usuario_id:conta,dados:payload});
+                return response({...payload,_pendente:true});
+            }
+            const diary=url.pathname.match(/^\/api\/diario(?:\/([^/]+))?(?:\/(restaurar))?$/);
+            if(diary){
+                const fila=(await listarEdicoesAcademicas(conta)).filter(p=>p.usuario_id===conta);
+                if(!access.estaDesbloqueado(conta)){lock();return response({error:'Cofre bloqueado.'},401);}
+                const registros=ac.diario(snap,fila,conta,turmas,alunos);
+                const turmaFiltro=url.searchParams.get('turma_id');
+                if(turmaFiltro&&!turmas.some(t=>eq(t.id,turmaFiltro)))return response({error:'Turma fora da cópia local.'},404);
+                if(method==='GET'&&!diary[1])return response(registros.filter(r=>!turmaFiltro||eq(r.turma_id,turmaFiltro)));
+                const target=diary[1]?decodeURIComponent(diary[1]):null;
+                const atual=registros.find(d=>eq(d.id,target));
+                const anterior=fila.find(p=>p.chave===conta+':diario:'+target);
+                if(method==='POST'&&diary[2]==='restaurar'){
+                    if(!anterior||anterior.tipo!=='diario_excluir')return response({error:'Exclusão não encontrada.'},404);
+                    if(!await restaurarEdicaoAcademicaSeIgual(anterior,anterior.restaurar_pendencia||null))
+                        return response({error:'Pendência alterada. Recarregue o diário.'},409);
+                    return response({ok:true});
+                }
+                const criando=method==='POST'&&!target, editando=method==='PUT'&&target, excluindo=method==='DELETE'&&target;
+                if(!criando&&!editando&&!excluindo)return response({error:'Operação indisponível.'},409);
+                if(!criando&&(!atual||atual._excluido))return response({error:'Anotação não disponível.'},404);
+                const body=JSON.parse(options.body||'{}');
+                if(!criando&&(!Number.isInteger(atual.revision)||atual.revision<0||(!atual._criado&&atual.revision===0)||body.revision!==atual.revision))
+                    return response({error:'Revisão inválida. Recarregue o diário.'},409);
+                const id=criando?crypto.randomUUID():atual.id;
+                let dados;
+                if(excluindo)dados={titulo:atual.titulo};
+                else{
+                    if(typeof body.titulo!=='string'||!body.titulo.trim()||!ac.validDate(body.data_referencia)||
+                        (body.conteudo!=null&&typeof body.conteudo!=='string'))return response({error:'Título, data ou conteúdo inválido.'},400);
+                    if((body.turma_id&&!turmas.some(t=>eq(t.id,body.turma_id)))||(body.aluno_id&&!alunos.some(a=>eq(a.id,body.aluno_id))))
+                        return response({error:'Turma ou aluno fora da cópia local.'},400);
+                    dados={titulo:body.titulo.trim(),conteudo:body.conteudo||'',data_referencia:body.data_referencia,
+                        turma_id:body.turma_id||null,aluno_id:body.aluno_id||null};
+                }
+                const local=criando||atual?._criado===true;
+                await salvarEdicaoAcademica({chave:conta+':diario:'+id,usuario_id:conta,
+                    tipo:excluindo?'diario_excluir':local?'diario_criar':'diario',id,
+                    expected_revision:excluindo&&local?1:local?0:anterior?.expected_revision??atual.revision,
+                    ...(excluindo?{origem_local:Boolean(local),restaurar_pendencia:anterior||null}:{}),
+                    dados,edicao_id:crypto.randomUUID(),alterado_localmente_em:new Date().toISOString(),
+                    estado:anterior?.estado==='conflito'?'conflito':'pendente'});
+                return response({id,ok:true});
+            }
             if(method==='GET'){
                 if(url.pathname==='/api/turmas')return response(turmas);
                 if(url.pathname==='/api/alunos')return response(alunos);
@@ -68,9 +151,18 @@
     document.addEventListener('click',event=>{
         const a=event.target.closest('a[href]');if(!a)return;
         const u=new URL(a.href,location.origin);if(u.origin!==location.origin||u.hash||u.pathname.startsWith(prefix))return;
-        const pages={'/':'turmas','/alunos':'alunos','/disciplinas':'disciplinas'};
+        const pages={'/':'turmas','/alunos':'alunos','/disciplinas':'disciplinas','/diario':'diario'};
+        if(/^\/aluno\/editar\/[^/]+$/.test(u.pathname)){event.preventDefault();location.href=prefix+'/web/alunos?id='+encodeURIComponent(decodeURIComponent(u.pathname.split('/').pop()));return;}
         if(Object.hasOwn(pages,u.pathname)){event.preventDefault();location.href=prefix+'/web/'+pages[u.pathname];return;}
-        const turma=u.pathname.match(/^\/turma\/(?:editar\/)?([^/]+)$/);
+        const detalhes=u.pathname.match(/^\/turma\/([^/]+)(?:\/(frequencia|estatisticas|avaliacoes))?$/);
+        if(detalhes&&detalhes[1]!=='editar'){
+            event.preventDefault();
+            const id=encodeURIComponent(decodeURIComponent(detalhes[1]));
+            const tela=detalhes[2]||'turma';
+            location.href=tela==='avaliacoes'?prefix+'/offline?workspace=1&view=notas&turma='+id:prefix+'/web/'+tela+'?id='+id;
+            return;
+        }
+        const turma=u.pathname.match(/^\/turma\/editar\/([^/]+)$/);
         if(turma||['/diario','/relatorios'].includes(u.pathname)){
             event.preventDefault();
             location.href=prefix+'/offline?workspace=1&view='+(turma?'alunos':u.pathname.slice(1))+(turma?'&turma='+encodeURIComponent(decodeURIComponent(turma[1])):'');

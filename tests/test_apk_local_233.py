@@ -16,7 +16,7 @@ def test_paginas_compartilhadas_empacotadas(tmp_path):
         html=(tmp_path/(nome+'.html')).read_text()
         assert '{{' not in html and '{%' not in html
         assert '<script>' not in html and 'classeapp-csrf' not in html
-        assert 'Dados neste dispositivo' in html and '2.3.3' in html
+        assert 'Dados neste dispositivo' in html and '2.3.4' in html
         assert '/web/'+nome in java
         for asset in re.findall(r'(?:src|href)="(/__classeapp_apk__/static/[^"]+)"',html):
             asset=asset.removeprefix('/__classeapp_apk__/')

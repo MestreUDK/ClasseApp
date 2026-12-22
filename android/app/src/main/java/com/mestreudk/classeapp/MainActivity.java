@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
         "/static/js/offline_access.js", "/static/js/frequencia.js", "/static/js/offline_workspace.js",
         "/static/js/offline_contexto.js", "/static/js/offline_academico.js", "/static/js/offline_relatorios.js",
         "/static/aparencia.css", "/static/controles.css", "/static/js/aparencia.js",
+        "/static/js/diario.js", "/static/js/local_academico_api.js", "/static/js/turma_detalhe.js", "/static/js/estatisticas.js",
         "/static/js/local_adapter.js", "/static/js/home.js", "/static/js/alunos.js",
         "/static/js/data_aniversario.js", "/static/js/disciplinas.js",
         "/static/offline_aparencia.css", "/static/js/offline_aparencia.js"));
@@ -46,6 +47,10 @@ public final class MainActivity extends Activity {
         if ((PREFIX + "/web/turmas").equals(p)) return "offline/web/turmas.html";
         if ((PREFIX + "/web/alunos").equals(p)) return "offline/web/alunos.html";
         if ((PREFIX + "/web/disciplinas").equals(p)) return "offline/web/disciplinas.html";
+        if ((PREFIX + "/web/turma").equals(p)) return "offline/web/turma.html";
+        if ((PREFIX + "/web/frequencia").equals(p)) return "offline/web/frequencia.html";
+        if ((PREFIX + "/web/estatisticas").equals(p)) return "offline/web/estatisticas.html";
+        if ((PREFIX + "/web/diario").equals(p)) return "offline/web/diario.html";
         return null;
     }
     private boolean connected() {
@@ -139,7 +144,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.3");
+        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.4");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -208,7 +213,12 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {
         String current=web.getUrl();
         if (offline && current!=null && localPage(Uri.parse(current).getPath()) != null) {
-            if (!(PREFIX+"/web/turmas").equals(Uri.parse(current).getPath())) web.loadUrl(ORIGIN+PREFIX+"/web/turmas");
+            Uri u=Uri.parse(current);
+            String path=u.getPath();
+            if ((PREFIX+"/web/frequencia").equals(path) || (PREFIX+"/web/estatisticas").equals(path) || ((PREFIX+"/web/diario").equals(path) && u.getQueryParameter("id")!=null)) {
+                String id=u.getQueryParameter("id");
+                web.loadUrl(ORIGIN+PREFIX+"/web/turma?id="+Uri.encode(id==null?"":id));
+            } else if (!(PREFIX+"/web/turmas").equals(path)) web.loadUrl(ORIGIN+PREFIX+"/web/turmas");
             else closeActivity();
             return;
         }

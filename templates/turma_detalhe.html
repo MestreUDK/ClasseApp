@@ -38,6 +38,7 @@
             Ver Estatísticas
         </a>
 
+        {% if not apk_local %}
         <a
             href="/turma/{{ turma_id }}/compartilhar"
             class="botao-acao"
@@ -45,10 +46,16 @@
         >
             Compartilhar Turma
         </a>
+        {% endif %}
+        {% if apk_local %}
+        <a class="botao-acao" id="link-diario-local" href="/diario">Diário de bordo</a>
+        <a class="botao-acao" id="link-relatorio-local" href="/relatorios">Relatórios</a>
+        {% endif %}
     </div>
 
     <div class="container">
 
+        {% if not apk_local %}
         <div class="coluna">
             <h2>Vincular Aluno</h2>
 
@@ -69,6 +76,7 @@
             </div>
         </div>
 
+        {% endif %}
         <div class="coluna">
             <h2>Alunos na Turma</h2>
 

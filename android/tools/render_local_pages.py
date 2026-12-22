@@ -6,7 +6,8 @@ from types import SimpleNamespace
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGES = {"turmas": "index.html", "alunos": "alunos.html", "disciplinas": "disciplinas.html"}
+PAGES = {"turmas": "index.html", "alunos": "alunos.html", "disciplinas": "disciplinas.html",
+         "turma": "turma_detalhe.html", "frequencia": "frequencia.html", "estatisticas": "estatisticas.html", "diario": "diario.html"}
 
 def render(output):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]))
@@ -18,7 +19,7 @@ def render(output):
     for name, template in PAGES.items():
         html = env.get_template(template).render(
             apk_local=True, url_for=url_for, current_user=SimpleNamespace(is_authenticated=False),
-            app_version="2.3.3", current_year=date.today().year, ano_atual=date.today().year,
+            app_version="2.3.4", current_year=date.today().year, ano_atual=date.today().year,
         )
         (output / (name + ".html")).write_text(html, encoding="utf-8")
 

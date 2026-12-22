@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.3.3` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.3.4` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -304,9 +304,9 @@ Nenhuma migração SQL. Recarregue online para atualizar o PWA. A versão Androi
 ainda não foi criada; não apague o armazenamento dos navegadores existentes.
 
 
-### ClasseApp Android (v2.3.3)
+### ClasseApp Android (v2.3.4)
 
-O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.3 (versionCode Android 20304). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android — guia de uso](docs/ANDROID-V2.3.0.md).
+O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.4 (versionCode Android 20305). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android — guia de uso](docs/ANDROID-V2.3.0.md).
 
 Na v2.3.1, o shell Android utiliza caminhos exclusivos da versão empacotada, restaura o modo escolhido e pré-seleciona a última conta local desbloqueada. Tema e cor seguem as preferências da conta. A sincronização continua manual. A integração de exportações e importações com o Android será validada em etapa posterior.
 
@@ -318,3 +318,11 @@ Na v2.3.2, o painel offline tem menu principal por seção, visão geral da cóp
 - Turmas, Alunos e Disciplinas são renderizados a partir dos templates e estilos reais do site durante o build Android. A camada local usa somente a cópia criptografada, sem acesso à rede e sem enviar alterações automaticamente.
 - A área acadêmica anterior continua disponível: frequência, notas, diário e relatórios. Cadastros, compartilhamento e outras operações exclusivamente online não foram migrados nesta versão.
 - Primeiro login e download da cópia exigem internet; depois, o uso local não depende da disponibilidade da Discloud. Ao expirar o cofre, bloquear ou reiniciar sem sessão, use a senha da conta novamente.
+
+### v2.3.4 — Consolidação acadêmica da interface Android
+
+- A tela de gerenciamento da turma, Frequência, Estatísticas e Diário de Bordo passam a ser os templates originais do site, empacotados no APK. A camada local usa a cópia criptografada e sobrepõe pendências sem acessar a rede.
+- Chamada com histórico, data limitada ao ano da cópia, revisão original, marcação P/F e estados distintos para não marcada/pendente/conflito. O APK mantém o envio manual das pendências pela Central de Sincronização, inclusive quando volta ao modo online.
+- Estatísticas por período de frequência, notas por avaliação (soma), demais períodos (média ponderada) e recuperação pelo motor de rendimento offline existente. Notas parciais permanecem sinalizadas.
+- Diário: criação, edição, exclusão pendente e desfazer, geral ou por turma. Identificadores e revisões seguem a fila acadêmica já usada pela sincronização.
+- A criação de turmas/alunos, vínculos, compartilhamento e exclusão da chamada inteira ainda exigem conexão. Notas/avaliações e exportações locais permanecem no espaço offline anterior nesta versão. A primeira autenticação e download exigem internet. Não houve alteração de SQL.
