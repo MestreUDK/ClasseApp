@@ -319,7 +319,9 @@
     }
     function safeFilename(value) {return String(value || 'Turma').replace(/[^\p{L}\p{N} ._-]+/gu,'_').slice(0,60).trim() || 'Turma';}
 
-    async function render({snapshot,conta}) {
+    let renderSeq=0;
+    async function render({snapshot,conta,turmaId=null}) {
+        const rodada=++renderSeq;
         const area=document.getElementById('offline-relatorios');
         if(!area)return;
         area.replaceChildren();
@@ -329,12 +331,15 @@
         }
         const [academicas, freq, turmas]=await Promise.all([
             listarEdicoesAcademicas(conta), getPendentes(), listarEdicoesOffline(conta)]);
+        if(rodada!==renderSeq||!window.ClasseOfflineAccess?.estaDesbloqueado(conta))return;
         const dados=montarDados(snapshot, academicas,
             freq.filter(item=>item.usuario_id === conta), turmas);
         dados.vinculos=snapshot.vinculos;
         const label=document.createElement('label');label.textContent='Turma para o relatório';
         const selector=document.createElement('select');
-        dados.turmas.forEach(t=>selector.append(new Option(`${t.nome} — ${dados.anos?.get(id(t.id)) ?? dados.ano}${t.arquivada?" (arquivada)":""}`,id(t.id))));
+        const turmasVisiveis=dados.turmas.filter(t=>turmaId==null||id(t.id)===id(turmaId));
+        turmasVisiveis.forEach(t=>selector.append(new Option(`${t.nome} — ${dados.anos?.get(id(t.id)) ?? dados.ano}${t.arquivada?" (arquivada)":""}`,id(t.id))));
+        selector.disabled=turmaId!=null;
         label.append(selector);area.append(label);
         const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');area.append(status);
         const buttons=document.createElement('div');buttons.className='toolbar';
@@ -396,10 +401,11 @@
             }catch(error){console.error(error);status.textContent='Erro ao exportar: '+error.message;}
             finally{exportar.disabled=false;preview.disabled=false;}
         });
-        if(dados.turmas.length) update();
+        if(turmasVisiveis.length) update();
         else {preview.disabled=true;exportar.disabled=true;status.textContent="Nenhuma turma nesta cópia.";}
     }
-    const api={render, montarDados, montarRelatorio, calcularRendimento, gerarXlsx};
+    function limpar(){++renderSeq; if(typeof document!=='undefined')document.getElementById('offline-relatorios')?.replaceChildren();}
+    const api={render, limpar, montarDados, montarRelatorio, calcularRendimento, gerarXlsx};
     if(typeof window !== 'undefined') window.ClasseRelatoriosOffline=api;
     if(typeof module !== 'undefined' && module.exports) module.exports=api;
 })();

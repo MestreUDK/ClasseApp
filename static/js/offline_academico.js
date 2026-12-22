@@ -6,6 +6,15 @@
     const area = document.getElementById('offline-academico');
     if (!area) return;
     let escolhaAvaliacao = '';
+    let active = null;
+    let seq=0;
+    const contexto=window.ClasseOfflineContexto;
+    async function refresh(modo,snapshot,conta,turmaId) {
+        if(active?.modo===modo && active.snapshot===snapshot && active.conta===conta &&
+            active.turmaId===turmaId && window.ClasseOfflineAccess?.estaDesbloqueado(conta)) {
+            await window.ClasseAcademicoOffline.render(modo,{snapshot,conta,turmaId});
+        }
+    }
 
     const elemento = (tag, texto, classe = '') => {
         const no = document.createElement(tag);
@@ -33,20 +42,20 @@
     // Notas e avaliações de uma turma podem ser preparadas inteiramente offline.
     // Avaliações novas e notas ficam em pendências distintas. No envio, as
     // avaliações são criadas antes das notas que dependem de seus UUIDs.
-    async function desenharNotas(snapshot, conta, fila) {
+    async function desenharNotas(snapshot, conta, fila, turmaId) {
         const copias = Array.isArray(snapshot.avaliacoes) ? snapshot.avaliacoes : null;
         if (!copias || !Array.isArray(snapshot.notas) || !Array.isArray(snapshot.vinculos)) {
             area.append(elemento('p', 'Esta cópia não contém os vínculos, avaliações e notas necessários. Conecte-se e use Sincronização → Baixar da nuvem.', 'warning'));
             return;
         }
         const criacoes = fila.filter(item => item.tipo === 'avaliacao_criar');
-        const exclusoes = fila.filter(item => item.tipo === 'avaliacao_excluir');
+        const exclusoes = fila.filter(item => item.tipo === 'avaliacao_excluir' && contexto.turmaSelecionada(turmaId,item.dados?.turma_id ?? copias.find(av=>String(av.id)===String(item.id))?.turma_id));
         const idsExcluidos = new Set(exclusoes.map(item => String(item.id)));
         const idsOriginais = new Set(copias.map(av => String(av.id)));
         const avaliacoes = [...copias, ...criacoes
             .filter(item => !idsOriginais.has(String(item.id)))
             .map(item => ({...item.dados, id:item.id, revision:0, _local:true}))]
-            .filter(av => !idsExcluidos.has(String(av.id)));
+            .filter(av => !idsExcluidos.has(String(av.id)) && contexto.turmaSelecionada(turmaId,av.turma_id));
 
         const criacao = elemento('div', '', 'academico-selecao');
         const btnNova = elemento('button', 'Nova avaliação offline');
@@ -65,7 +74,7 @@
             const peso = campo('Peso da avaliação', '2', 'number');
             peso.input.required = true; peso.input.min = '0.01'; peso.input.max = '100'; peso.input.step = '0.01';
             const turma = document.createElement('select');
-            snapshot.turmas.forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
+            snapshot.turmas.filter(t=>contexto.turmaSelecionada(turmaId,t.id)).forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
             const turmaRotulo = elemento('label'); turmaRotulo.append(elemento('span', 'Turma'), turma);
             const tipo = document.createElement('select');
             [['avaliacao','Avaliação'],['bimestre','Bimestre'],['trimestre','Trimestre'],['semestre','Semestre']]
@@ -135,7 +144,7 @@
                         edicao_id:idDeEdicao(),alterado_localmente_em:new Date().toISOString(),estado:'pendente'});
                     escolhaAvaliacao=id;
                     area.dispatchEvent(new CustomEvent('academico-offline:gravado',{bubbles:true}));
-                    await window.ClasseAcademicoOffline.render('notas',{snapshot,conta});
+                    await refresh('notas',snapshot,conta,turmaId);
                 }catch(erro){console.error(erro);alert('Falha ao salvar avaliação offline.');salvar.disabled=false;}
             });
             editor.append(form);criacao.append(editor);
@@ -159,7 +168,7 @@
                             pendencia, pendencia.restaurar_pendencia || null);
                         if (!ok) throw new Error('A operação foi modificada em outra aba.');
                         area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                        await window.ClasseAcademicoOffline.render('notas', {snapshot, conta});
+                        await refresh('notas',snapshot,conta,turmaId);
                     } catch (erro) { alert(erro.message); desfazer.disabled = false; }
                 });
                 card.append(desfazer); painel.append(card);
@@ -220,7 +229,7 @@
                     estado: anterior?.estado === 'conflito' ? 'conflito' : 'pendente'
                 });
                 area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                await window.ClasseAcademicoOffline.render('notas', {snapshot, conta});
+                await refresh('notas',snapshot,conta,turmaId);
             } catch (erro) { console.error(erro); alert('Falha ao marcar exclusão local.');
                 excluirAvaliacao.disabled = false; }
         });
@@ -263,7 +272,7 @@
                                 pendencia, pendencia.restaurar_pendencia || null);
                             if (!ok) throw new Error('Esta operação mudou em outra aba.');
                             area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                            await window.ClasseAcademicoOffline.render('notas', {snapshot, conta});
+                            await refresh('notas',snapshot,conta,turmaId);
                         } catch (erro) { alert(erro.message); desfazer.disabled = false; }
                     });
                     card.append(desfazer); lista.append(card); continue;
@@ -310,7 +319,7 @@
                                 estado:anterior?.estado==='conflito'?'conflito':'pendente'
                             });
                             area.dispatchEvent(new CustomEvent('academico-offline:gravado',{bubbles:true}));
-                            await window.ClasseAcademicoOffline.render('notas',{snapshot,conta});
+                            await refresh('notas',snapshot,conta,turmaId);
                         }catch(erro){console.error(erro);alert('Falha ao gravar nota offline.');salvar.disabled=false;}
                     });
                     editor.append(form);card.append(editor);
@@ -342,7 +351,7 @@
                                 estado: anterior?.estado === 'conflito' ? 'conflito' : 'pendente'
                             });
                             area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                            await window.ClasseAcademicoOffline.render('notas', {snapshot, conta});
+                            await refresh('notas',snapshot,conta,turmaId);
                         } catch (erro) { console.error(erro);
                             alert('Falha ao marcar exclusão da nota.'); excluir.disabled = false; }
                     });
@@ -357,7 +366,7 @@
 
     // Criações e exclusões compartilham a mesma chave do diário. Assim,
     // salvar duas vezes o mesmo rascunho não gera dois registros na nuvem.
-    async function desenharDiario(snapshot, conta, fila) {
+    async function desenharDiario(snapshot, conta, fila, turmaId) {
         if (!Array.isArray(snapshot.diario)) {
             area.append(elemento('p', 'Esta cópia não contém o diário. Conecte-se e use Sincronização → Baixar da nuvem.', 'warning'));
             return;
@@ -377,12 +386,12 @@
             data.input.required = true;
             const conteudo = campo('Conteúdo', '', 'textarea');
             const turma = document.createElement('select');
-            turma.append(new Option('Sem turma vinculada', ''));
-            snapshot.turmas.forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
+            if(turmaId==null) turma.append(new Option('Sem turma vinculada', ''));
+            snapshot.turmas.filter(t=>contexto.turmaSelecionada(turmaId,t.id)).forEach(t => turma.append(new Option(rotuloTurma(t), String(t.id))));
             const turmaRotulo = elemento('label'); turmaRotulo.append(elemento('span', 'Turma'), turma);
             const aluno = document.createElement('select');
             aluno.append(new Option('Sem aluno vinculado', ''));
-            snapshot.alunos.forEach(a => aluno.append(new Option(a.nome_completo, String(a.id))));
+            contexto.alunosDaTurma(snapshot,turmaId).forEach(a => aluno.append(new Option(a.nome_completo, String(a.id))));
             const alunoRotulo = elemento('label'); alunoRotulo.append(elemento('span', 'Aluno'), aluno);
             const salvar = elemento('button', 'Salvar anotação no dispositivo'); salvar.type = 'submit';
             const cancelar = elemento('button', 'Cancelar'); cancelar.type = 'button';
@@ -407,7 +416,7 @@
                         estado: 'pendente'
                     });
                     area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                    await window.ClasseAcademicoOffline.render('diario', {snapshot, conta});
+                    await refresh('diario',snapshot,conta,turmaId);
                 } catch (erro) {
                     console.error(erro);
                     window.alert('Falha ao criar anotação local. Nenhum dado foi enviado à nuvem.');
@@ -428,11 +437,14 @@
                 revision: 0, _criado: item.tipo === 'diario_criar'}));
         const registros = [...snapshot.diario, ...criados].sort((a,b) =>
             String(b.data_referencia || '').localeCompare(String(a.data_referencia || '')));
+        let exibidos=0;
         for (const registro of registros) {
             const chave = chaveDiario(conta, registro.id);
             const pendencia = pendentesDiario.find(item => item.chave === chave);
             const atual = pendencia?.tipo === 'diario_criar' || pendencia?.tipo === 'diario' ?
                 {...registro, ...pendencia.dados} : registro;
+            if(!contexto.turmaSelecionada(turmaId,atual.turma_id))continue;
+            exibidos++;
             const card = elemento('article', '', 'item');
             if (pendencia?.tipo === 'diario_excluir') {
                 card.append(elemento('h3', registro.titulo));
@@ -441,7 +453,7 @@
                 desfazer.addEventListener('click', async () => {
                     if (await restaurarEdicaoAcademicaSeIgual(pendencia, pendencia.restaurar_pendencia || null)) {
                         area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                        await window.ClasseAcademicoOffline.render('diario', {snapshot,conta});
+                        await refresh('diario',snapshot,conta,turmaId);
                     } else window.alert('A pendência mudou. Atualize os dados locais.');
                 });
                 card.append(desfazer); lista.append(card); continue;
@@ -482,7 +494,7 @@
                             estado: anterior?.estado === 'conflito' ? 'conflito' : 'pendente'
                         });
                         area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                        await window.ClasseAcademicoOffline.render('diario', {snapshot,conta});
+                        await refresh('diario',snapshot,conta,turmaId);
                     } catch (erro) {
                         console.error(erro); window.alert('Falha ao gravar anotação offline.'); salvar.disabled=false;
                     }
@@ -510,26 +522,32 @@
                         estado: anterior?.estado === 'conflito' ? 'conflito' : 'pendente'
                     });
                     area.dispatchEvent(new CustomEvent('academico-offline:gravado', {bubbles:true}));
-                    await window.ClasseAcademicoOffline.render('diario', {snapshot,conta});
+                    await refresh('diario',snapshot,conta,turmaId);
                 } catch (erro) {console.error(erro);window.alert('Falha ao marcar exclusão.');excluir.disabled=false;}
             });
             card.append(excluir); lista.append(card);
         }
-        if (!registros.length) lista.append(elemento('p', 'Não há anotações nesta cópia. Crie uma acima.'));
+        if (!exibidos) lista.append(elemento('p', 'Não há anotações nesta cópia. Crie uma acima.'));
     }
 
     window.ClasseAcademicoOffline = {
-        async render(modo, {snapshot, conta}) {
+        async render(modo, {snapshot, conta, turmaId=null}) {
             if (!snapshot || !conta || !['notas','diario'].includes(modo)) return;
+            if(!window.ClasseOfflineAccess?.estaDesbloqueado(conta))return;
+            if(active?.conta!==conta)escolhaAvaliacao='';
+            active={modo,snapshot,conta,turmaId};
+            const rodada=++seq;
             area.replaceChildren(); area.hidden = false;
             try {
                 const pendentes = await listarEdicoesAcademicas(conta);
-                if (modo === 'notas') await desenharNotas(snapshot,conta,pendentes);
-                else await desenharDiario(snapshot,conta,pendentes);
+                if(rodada!==seq||!window.ClasseOfflineAccess?.estaDesbloqueado(conta))return;
+                if (modo === 'notas') await desenharNotas(snapshot,conta,pendentes,turmaId);
+                else await desenharDiario(snapshot,conta,pendentes,turmaId);
             } catch (erro) {
                 console.error(erro);
-                area.append(elemento('p', 'Não foi possível abrir os dados acadêmicos locais.'));
+                if(rodada===seq)area.append(elemento('p', 'Não foi possível abrir os dados acadêmicos locais.'));
             }
-        }
+        },
+        limpar(){++seq;active=null;escolhaAvaliacao='';area.hidden=true;area.replaceChildren();}
     };
 })();

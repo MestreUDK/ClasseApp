@@ -12,6 +12,7 @@
     let data = '';
     let busca = '';
     let seq = 0;
+    let turmaFixa = null;
     const criar = (tag, txt, classe) => {
         const el = document.createElement(tag);
         el.textContent = txt || '';
@@ -56,7 +57,7 @@
         const controles=criar('div','','chamada-controles');
         const seletorTurma=document.createElement('select');
         seletorTurma.setAttribute('aria-label','Selecionar turma');
-        for (const item of snapshot.turmas) {
+        for (const item of snapshot.turmas.filter(t=>turmaFixa==null||registroId(t.id)===registroId(turmaFixa))) {
             const option=document.createElement('option');option.value=item.id;option.textContent=`${item.nome} — ${item.ano_letivo ?? snapshot.ano_letivo ?? "?"}${item.arquivada?" (arquivada)":""}`;
             seletorTurma.append(option);
         }
@@ -65,6 +66,7 @@
         }
         if (!snapshot.turmas.some(x=>registroId(x.id)===registroId(turma))) turma=snapshot.turmas[0].id;
         seletorTurma.value=turma;
+        seletorTurma.disabled=turmaFixa!=null;
         seletorTurma.addEventListener('change',()=>{turma=seletorTurma.value;desenhar();});
         const inputData=document.createElement('input');inputData.type='date';
         inputData.setAttribute('aria-label','Data da frequência');
@@ -98,10 +100,16 @@
             .map(x=>registroId(x.aluno_id)));
         const alunos=snapshot.alunos.filter(x=>ids.has(registroId(x.id)))
             .sort((a,b)=>String(a.nome_completo||'').localeCompare(String(b.nome_completo||''),'pt-BR'));
-        try {fila=(await getPendentes()).filter(x=>x.usuario_id===usuario);} catch(e) {
+        const contaConsultada=usuario;
+        try {
+            const novas=(await getPendentes()).filter(x=>x.usuario_id===contaConsultada);
+            if(rodada!==seq||usuario!==contaConsultada||!window.ClasseOfflineAccess?.estaDesbloqueado(contaConsultada))return;
+            fila=novas;
+        } catch(e) {
             status.textContent='Não foi possível desbloquear as pendências locais: '+(e.message||'');return;
         }
         if(rodada!==seq || !window.ClasseOfflineAccess?.estaDesbloqueado(usuario)) return;
+        const contaDaChamada=usuario,turmaDaChamada=turma,diaDaChamada=data;
         const lista=criar('div','','chamada-lista');
         let marcados=0,pendentes=0;
         for(const aluno of alunos){
@@ -124,14 +132,15 @@
                 botao.setAttribute('aria-pressed',String(atual===valor));
                 botao.classList.add(valor?'chamada-presente':'chamada-falta');
                 botao.addEventListener('click',async()=>{
-                    if(!window.ClasseOfflineAccess?.estaDesbloqueado(usuario)) return;
+                    if(rodada!==seq||!window.ClasseOfflineAccess?.estaDesbloqueado(contaDaChamada)) return;
                     botoes.querySelectorAll('button').forEach(b=>b.disabled=true);
                     status.textContent='Salvando frequência neste dispositivo...';
                     try{
                         const revision=ultimo?.dados?.revision ?? base?.revision ?? 0;
-                        await salvarFrequenciaUnica({usuario_id:usuario,dados:{
-                            turma_id:turma,aluno_id:aluno.id,data,presente:valor,revision}});
+                        await salvarFrequenciaUnica({usuario_id:contaDaChamada,dados:{
+                            turma_id:turmaDaChamada,aluno_id:aluno.id,data:diaDaChamada,presente:valor,revision}});
                         document.dispatchEvent(new Event('classeapp:frequencia:gravada'));
+                        if(rodada!==seq)return;
                         status.textContent='Frequência armazenada no dispositivo. Envie pela Central de Sincronização quando houver internet.';
                         await desenhar();
                     }catch(e){status.textContent='Não foi possível salvar a marcação: '+(e.message||'erro local');
@@ -148,11 +157,12 @@
         if (!alunos.length) root.append(criar('p','Nenhum aluno vinculado encontrado nesta turma.','muted'));
     }
     window.ClasseFrequenciaOffline={
-        render:async({snapshot:novos,conta,turmaId}={})=>{
-            snapshot=novos;usuario=conta;
-            if(turmaId)turma=turmaId;
+        render:async({snapshot:novos,conta,turmaId=null}={})=>{
+            if(usuario!==conta){turma='';data='';busca='';}
+            snapshot=novos;usuario=conta;turmaFixa=turmaId;
+            if(turmaId!=null)turma=turmaId;
             if (!data) data=hoje();
             await desenhar();
-        },limpar:()=>{snapshot=null;usuario=null;fila=[];root.replaceChildren();}
+        },limpar:()=>{++seq;snapshot=null;usuario=null;turmaFixa=null;turma='';data='';busca='';fila=[];root.replaceChildren();}
     };
 })();

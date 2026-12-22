@@ -29,6 +29,48 @@
     let frequenciaDrafts = [];
     let view = 'turmas';
     let classFilter = null;
+    let disciplineFilter = null;
+    const contexto = window.ClasseOfflineContexto;
+    const contextPanel = get('offline-turma-contexto');
+    const clearDiscipline = get('offline-clear-disciplina');
+    const titles = {turmas:'Turmas',alunos:'Alunos',disciplinas:'Disciplinas',frequencia:'Frequência',
+        notas:'Avaliações e notas',diario:'Diário de Bordo',relatorios:'Relatórios e rendimento escolar',pendencias:'Alterações pendentes'};
+    function updatePendingCount() {
+        const total = drafts.length+academicDrafts.length+frequenciaDrafts.length;
+        get('stat-edicoes').textContent=String(total);
+        const badge=get('offline-nav-count'); badge.textContent=String(total); badge.hidden=!total;
+    }
+    function clearContext() {
+        contextPanel.hidden=true;
+        get('offline-contexto-titulo').textContent='';
+        get('offline-contexto-meta').textContent='';
+    }
+    function paintContext() {
+        const turma = classFilter == null ? null : snapshot.turmas.find(t=>contexto.id(t.id)===contexto.id(classFilter));
+        if (!turma) {classFilter=null;clearContext();return;}
+        const t=effective('turmas',turma);
+        contextPanel.hidden=false;
+        get('offline-contexto-titulo').textContent=rotuloTurma(t);
+        const partes=[t.disciplinas?.nome,t.descricao,
+            Array.isArray(snapshot.vinculos)?contexto.alunosDaTurma(snapshot,t.id).length+' aluno(s) na cópia':null].filter(Boolean);
+        get('offline-contexto-meta').textContent=partes.join(' · ');
+        document.querySelectorAll('[data-class-view]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.classView===view)));
+    }
+    function updateNavigation() {
+        document.querySelectorAll('[data-view]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.view===(classFilter==null?view:'turmas'))));
+        get('offline-resumo').hidden=view!=='turmas'||classFilter!=null;
+        get('offline-sync-link').hidden=view!=='pendencias';
+        clearDiscipline.hidden=disciplineFilter==null;
+        if (disciplineFilter!=null) {
+            const d=contexto.disciplinas(snapshot).find(d=>d.id===disciplineFilter);
+            clearDiscipline.textContent='Disciplina: '+(d?.nome||'selecionada')+' · Limpar';
+        }
+    }
+    function endModuleViews() {
+        window.ClasseAcademicoOffline?.limpar?.();
+        window.ClasseFrequenciaOffline?.limpar?.();
+        window.ClasseRelatoriosOffline?.limpar?.();
+    }
     const anoFiltro=get('offline-filtro-ano'), situacaoFiltro=get('offline-filtro-situacao');
     anoFiltro.addEventListener('change',draw);situacaoFiltro.addEventListener('change',draw);
 
@@ -59,20 +101,19 @@
             .map(item => rotuloTurma(effective('turmas', item)));
         return names.join(', ') || 'Sem turma vinculada';
     }
-    function classNameById(id) {
-        const turma = snapshot.turmas.find(item => String(item.id) === String(id));
-        return turma ? rotuloTurma(effective('turmas', turma)) : 'Turma não encontrada';
-    }
-    function enterView(next, turmaId = null) {
+    function enterView(next, turmaId = null, disciplinaId = null) {
+        if (!snapshot || !account || !Object.hasOwn(titles,next) ||
+            !window.ClasseOfflineAccess?.estaDesbloqueado(account)) return;
+        endModuleViews();
         view = next;
         classFilter = turmaId;
+        disciplineFilter = disciplinaId;
         search.value = '';
-        document.querySelectorAll('[data-view]').forEach(button => {
-            button.setAttribute('aria-pressed', String(button.dataset.view === view));
-        });
         draw();
+        window.scrollTo({top:0,behavior:'auto'});
     }
     function makeEditor(tipo, record) {
+        const contaDoEditor=account;
         const box = text('div', '', 'editor');
         const form = document.createElement('form');
         const draft = getDraft(tipo, record.id);
@@ -99,6 +140,7 @@
         form.append(controls);
         form.addEventListener('submit', async event => {
             event.preventDefault();
+            if(account!==contaDoEditor||!window.ClasseOfflineAccess?.estaDesbloqueado(contaDoEditor))return;
             if (!Number.isInteger(record.revision) || record.revision < 1) {
                 info.textContent = 'Este registro não possui revisão válida. Baixe uma cópia atualizada enquanto estiver online.';
                 return;
@@ -110,8 +152,8 @@
             try {
                 const previous = getDraft(tipo, record.id);
                 await salvarEdicaoOffline({
-                    chave: `${account}:${tipo}:${record.id}`,
-                    usuario_id: account,
+                    chave: `${contaDoEditor}:${tipo}:${record.id}`,
+                    usuario_id: contaDoEditor,
                     tipo,
                     id: record.id,
                     expected_revision: previous?.expected_revision ?? record.revision,
@@ -121,7 +163,9 @@
                     alterado_localmente_em: new Date().toISOString(),
                     estado: previous?.estado === 'conflito' ? 'conflito' : 'pendente'
                 });
-                drafts = await listarEdicoesOffline(account);
+                const atualizadas=await listarEdicoesOffline(contaDoEditor);
+                if(account!==contaDoEditor||!window.ClasseOfflineAccess?.estaDesbloqueado(contaDoEditor))return;
+                drafts=atualizadas;
                 info.textContent = 'Edição salva somente neste dispositivo. Para enviar, reconecte-se e abra Central de Sincronização.';
                 draw();
             } catch (error) {
@@ -143,17 +187,31 @@
             const pupils = hasLinks ? snapshot.vinculos.filter(link =>
                 String(link.turma_id) === String(record.id)).length : null;
             element.append(text('p', `${hasLinks ? pupils + ' aluno(s) na cópia' : 'Vínculos não disponíveis nesta cópia'} • ${value.descricao || 'Sem descrição'}`, 'meta'));
-            const open = text('button', hasLinks ? 'Ver alunos da turma' : 'Ver todos os alunos');
+            if (value.disciplinas?.nome) element.append(text('span',value.disciplinas.nome,'item-tag'));
+            element.append(text('span',value.arquivada?'Arquivada':'Ativa','item-tag'));
+            const actions=text('div','','card-actions');
+            const open = text('button','Abrir turma','primary-action');
             open.type = 'button';
-            open.addEventListener('click', () => enterView('alunos', hasLinks ? record.id : null));
-            element.append(open);
-            const chamada = text('button', 'Fazer chamada offline');
+            open.addEventListener('click', () => enterView('alunos',record.id));
+            actions.append(open);
+            const chamada = text('button', 'Frequência');
             chamada.type = 'button';
             chamada.addEventListener('click', () => enterView('frequencia', record.id));
-            element.append(chamada);
+            actions.append(chamada);
+            const notas=text('button','Notas');
+            notas.type='button';notas.addEventListener('click',()=>enterView('notas',record.id));
+            actions.append(notas);
+            element.append(actions);
         } else {
             element.append(text('p', `Turmas: ${classNamesOfStudent(record.id)}`, 'meta'));
             if (value.matricula) element.append(text('p', `Matrícula: ${value.matricula}`, 'meta'));
+            const details = text('details','');
+            details.append(text('summary','Dados do aluno'));
+            for(const [key,label] of forms.alunos.filter(([key])=>!['nome_completo','matricula'].includes(key))) {
+                if(value[key]) details.append(text('p',label+': '+value[key],'item-description'));
+            }
+            if(details.children.length===1) details.append(text('p','Nenhum outro dado disponível na cópia.','muted'));
+            element.append(details);
         }
         if (pending) element.append(text('p', pending.estado === 'conflito' ?
             '⚠️ Edição com conflito — resolver online' : '● Edição local ainda não enviada', 'pending'));
@@ -168,6 +226,8 @@
         return element;
     }
     function draw() {
+        if(!snapshot||!account||!window.ClasseOfflineAccess?.estaDesbloqueado(account)) return;
+        paintContext();updateNavigation();
         list.replaceChildren();
         get('offline-filtros-turmas').hidden=view!=='turmas';
         academic.hidden = true;
@@ -175,13 +235,13 @@
         if (reports) reports.hidden = true;
         get('stat-turmas').textContent = String(snapshot.turmas.length);
         get('stat-alunos').textContent = String(snapshot.alunos.length);
-        get('stat-edicoes').textContent = String(drafts.length + academicDrafts.length + frequenciaDrafts.length);
-        title.textContent = view === 'turmas' ? 'Turmas' : view === 'alunos' ?
-            (classFilter ? `Alunos — ${classNameById(classFilter)}` : 'Alunos') :
-            view === 'frequencia' ? 'Frequência' : view === 'notas' ? 'Avaliações e notas' : view === 'diario' ? 'Diário de Bordo' :
-            view === 'relatorios' ? 'Relatórios e rendimento escolar' : 'Alterações pendentes';
-        search.closest('.filters').querySelector('input').hidden =
-            (view === 'notas' || view === 'diario' || view === 'relatorios' || view === 'frequencia');
+        updatePendingCount();
+        title.textContent = titles[view];
+        search.hidden=(view === 'notas' || view === 'diario' || view === 'relatorios' || view === 'frequencia');
+        if (classFilter!=null&&view==='alunos'&&!Array.isArray(snapshot.vinculos)) {
+            list.append(text('p','Os vínculos não estão disponíveis nesta cópia. Atualize os dados quando estiver online.','warning'));
+            return;
+        }
         if (view === 'frequencia') {
             if (attendance) {
                 attendance.hidden = false;
@@ -199,7 +259,7 @@
             if (reports) {
                 reports.hidden = false;
                 if (window.ClasseRelatoriosOffline?.render) {
-                    window.ClasseRelatoriosOffline.render({snapshot, conta: account}).catch(erro => {
+                    window.ClasseRelatoriosOffline.render({snapshot, conta: account, turmaId:classFilter}).catch(erro => {
                         console.error(erro);
                         reports.textContent = 'Não foi possível calcular os relatórios locais. Nenhum dado foi alterado.';
                     });
@@ -210,14 +270,25 @@
             return;
         }
         if (view === 'notas' || view === 'diario') {
-            window.ClasseAcademicoOffline?.render(view, {snapshot, conta: account});
+            window.ClasseAcademicoOffline?.render(view, {snapshot, conta: account, turmaId:classFilter});
             return;
         }
-        const term = search.value.trim().toLocaleLowerCase('pt-BR');
+        const term = search.value;
+        if (view === 'disciplinas') {
+            for(const d of contexto.disciplinas(snapshot).filter(d=>contexto.buscar(term,d.nome))) {
+                const el=text('article','','item');
+                el.append(text('h3',d.nome),text('p',d.turmas.length+' turma(s) na cópia','meta'));
+                const btn=text('button','Ver turmas da disciplina','primary-action');btn.type='button';
+                btn.addEventListener('click',()=>{anoFiltro.value='todos';situacaoFiltro.value='todas';enterView('turmas',null,d.id);});
+                el.append(btn);list.append(el);
+            }
+            if(!list.children.length)list.append(text('p','Nenhuma disciplina encontrada nas turmas baixadas. A gestão das disciplinas continua online.','muted'));
+            return;
+        }
         if (view === 'pendencias') {
             const visible = drafts.filter(item => {
                 const value = item.dados?.nome_completo || item.dados?.nome || '';
-                return String(value).toLocaleLowerCase('pt-BR').includes(term);
+                return contexto.buscar(term,value);
             });
             for (const item of visible) {
                 const element = text('article', '', 'item');
@@ -228,6 +299,7 @@
             }
             for (const item of frequenciaDrafts) {
                 const d=item.dados || {};
+                if(!contexto.buscar(term,d.data,d.aluno_id,d.presente?'presença':'falta'))continue;
                 const element=text('article','','item');
                 element.append(text('h3',`Chamada ${d.data}: ${d.presente?'Presença':'Falta'}`));
                 element.append(text('p',`Aluno ${d.aluno_id} · ${item.conflito?'Conflito a resolver':'Pendente de envio na Central de Sincronização'}`,'pending'));
@@ -240,7 +312,7 @@
                     `Nota · aluno ${item.aluno_id}` : item.tipo === 'nota_excluir' ?
                     `Excluir nota · aluno ${item.aluno_id}` :
                     `${item.tipo === 'diario_criar' ? 'Criar' : item.tipo === 'diario_excluir' ? 'Excluir' : 'Editar'} diário · ${item.dados.titulo}`;
-                if (!descricao.toLocaleLowerCase('pt-BR').includes(term)) continue;
+                if (!contexto.buscar(term,descricao)) continue;
                 const element = text('article', '', 'item');
                 element.append(text('h3', descricao));
                 element.append(text('p', `Revisão base ${item.expected_revision}`, 'meta'));
@@ -252,12 +324,13 @@
             const values = snapshot[view].filter(record =>
                 (view!=='turmas'||((anoFiltro.value==='todos'||String(record.ano_letivo??snapshot.ano_letivo)===anoFiltro.value) &&
                     (situacaoFiltro.value==='todas'||!!record.arquivada===(situacaoFiltro.value==='arquivadas')))) &&
-                (!classFilter || view !== 'alunos' ||
+                (classFilter==null || view !== 'alunos' ||
                     (Array.isArray(snapshot.vinculos) && snapshot.vinculos.some(link =>
                         String(link.turma_id) === String(classFilter) &&
                         String(link.aluno_id) === String(record.id)))) &&
-                (effective(view, record).nome_completo || effective(view, record).nome || '')
-                    .toLocaleLowerCase('pt-BR').includes(term));
+                (view!=='turmas'||disciplineFilter==null||contexto.id(record.disciplinas?.id)===disciplineFilter) &&
+                contexto.buscar(term,effective(view,record).nome_completo,effective(view,record).nome,
+                    effective(view,record).matricula,effective(view,record).descricao,record.disciplinas?.nome));
             for (const item of values) list.append(card(view, item));
         }
         if (!list.children.length) list.append(text('p', 'Nenhum registro encontrado nesta seção.', 'empty'));
@@ -297,6 +370,12 @@
             showError('Desbloqueie sua conta com a senha do ClasseApp antes de abrir os dados.');
             return;
         }
+        if(account!==usuarioId) {
+            root.hidden=true;list.replaceChildren();clearContext();info.textContent='';
+            snapshot=null;drafts=[];academicDrafts=[];frequenciaDrafts=[];
+            endModuleViews();view='turmas';classFilter=null;disciplineFilter=null;
+            search.value='';situacaoFiltro.value='todas';
+        }
         account = usuarioId;
         try { await reload(); }
         catch (error) {
@@ -316,33 +395,50 @@
         academicDrafts = [];
         frequenciaDrafts = [];
         root.hidden = true;
-        list.replaceChildren();
-        academic.replaceChildren();
-        reports?.replaceChildren();
-        window.ClasseFrequenciaOffline?.limpar();
+        view='turmas';classFilter=null;disciplineFilter=null;
+        search.value='';info.textContent='';clearContext();clearDiscipline.textContent='Limpar filtro de disciplina';
+        clearDiscipline.hidden=true;get('offline-sync-link').hidden=true;
+        get('stat-turmas').textContent='0';get('stat-alunos').textContent='0';updatePendingCount();
+        list.replaceChildren();endModuleViews();
+        academic.replaceChildren();reports?.replaceChildren();
         errorBox.hidden = true;
     });
     document.querySelectorAll('[data-view]').forEach(button => {
         button.addEventListener('click', () => enterView(button.dataset.view));
     });
+    document.querySelectorAll('[data-class-view]').forEach(button=>{
+        button.addEventListener('click',()=>enterView(button.dataset.classView,classFilter));
+    });
+    get('offline-voltar-turmas').addEventListener('click',()=>enterView('turmas'));
+    clearDiscipline.addEventListener('click',()=>enterView('turmas'));
     search.addEventListener('input', draw);
     document.addEventListener('classeapp:frequencia:gravada', async () => {
         const conta=account;
         if (!conta || !window.ClasseOfflineAccess?.estaDesbloqueado(conta)) return;
         try {
-            frequenciaDrafts = (await getPendentes()).filter(x=>x.usuario_id===conta);
+            const atualizadas = (await getPendentes()).filter(x=>x.usuario_id===conta);
             if (account !== conta || !window.ClasseOfflineAccess?.estaDesbloqueado(conta)) return;
-            get('stat-edicoes').textContent=String(drafts.length+academicDrafts.length+frequenciaDrafts.length);
+            frequenciaDrafts=atualizadas;
+            updatePendingCount();
             if (view === 'pendencias') draw();
         } catch(e) {info.textContent='A marcação foi salva, mas não foi possível atualizar o contador local.';}
     });
     document.addEventListener('academico-offline:gravado', async () => {
+        const conta=account;
+        if(!conta||!window.ClasseOfflineAccess?.estaDesbloqueado(conta))return;
         try {
-            academicDrafts = await listarEdicoesAcademicas(account);
-            get('stat-edicoes').textContent = String(drafts.length + academicDrafts.length + frequenciaDrafts.length);
+            const atualizadas = await listarEdicoesAcademicas(conta);
+            if(account!==conta||!window.ClasseOfflineAccess?.estaDesbloqueado(conta))return;
+            academicDrafts=atualizadas;updatePendingCount();
             if (view === 'pendencias') draw();
         } catch (_) { info.textContent = 'Edição salva, mas não foi possível atualizar a contagem.'; }
     });
+    // Navegação física do Android: volta ao painel local antes de fechar o APK.
+    window.ClasseOfflineWorkspace={voltar() {
+        if(!snapshot||!account||!window.ClasseOfflineAccess?.estaDesbloqueado(account))return false;
+        if(view==='turmas'&&classFilter==null&&disciplineFilter==null)return false;
+        enterView('turmas');return true;
+    }};
     // Uma restauração de sessão muito rápida pode acontecer antes do listener.
     const contaRestaurada = window.ClasseOfflineAccess?.usuarioDesbloqueado?.();
     if (contaRestaurada) abrirContaOffline(contaRestaurada);
