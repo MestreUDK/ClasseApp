@@ -86,21 +86,21 @@ jobs:
             --ks-pass env:CLASSEAPP_KEYSTORE_PASSWORD \
             --key-pass env:CLASSEAPP_KEY_PASSWORD \
             --v4-signing-enabled false \
-            --out android-dist/ClasseApp-v2.3.3.apk "$temp_dir/aligned.apk"
+            --out android-dist/ClasseApp-v2.3.4.apk "$temp_dir/aligned.apk"
           unset CLASSEAPP_KEYSTORE_PASSWORD CLASSEAPP_KEY_PASSWORD CLASSEAPP_KEY_ALIAS
 
-          "$tools_dir/apksigner" verify --verbose --print-certs android-dist/ClasseApp-v2.3.3.apk > "$temp_dir/certificado.txt"
-          "$tools_dir/zipalign" -c -P 16 4 android-dist/ClasseApp-v2.3.3.apk
+          "$tools_dir/apksigner" verify --verbose --print-certs android-dist/ClasseApp-v2.3.4.apk > "$temp_dir/certificado.txt"
+          "$tools_dir/zipalign" -c -P 16 4 android-dist/ClasseApp-v2.3.4.apk
           python3 android/tools/generate_assetlinks.py "$temp_dir/certificado.txt" android-dist/assetlinks.json
-          (cd android-dist && sha256sum ClasseApp-v2.3.3.apk > ClasseApp-v2.3.3.apk.sha256)
+          (cd android-dist && sha256sum ClasseApp-v2.3.4.apk > ClasseApp-v2.3.4.apk.sha256)
 
       - name: Disponibilizar APK e associação pública
         uses: actions/upload-artifact@v4
         with:
-          name: ClasseApp-Android-v2.3.3
+          name: ClasseApp-Android-v2.3.4
           path: |
-            android-dist/ClasseApp-v2.3.3.apk
-            android-dist/ClasseApp-v2.3.3.apk.sha256
+            android-dist/ClasseApp-v2.3.4.apk
+            android-dist/ClasseApp-v2.3.4.apk.sha256
             android-dist/assetlinks.json
           if-no-files-found: error
           retention-days: 30
