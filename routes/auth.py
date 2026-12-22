@@ -35,6 +35,7 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
+        resposta_json = request.headers.get('X-ClasseApp-Login') == '1'
 
         try:
             # Tenta logar no Supabase
@@ -51,12 +52,19 @@ def login():
                 session['user_email'] = response.user.email
                 session['supabase_access_token'] = response.session.access_token
                 session['supabase_refresh_token'] = response.session.refresh_token
-                if codigo_valido(codigo) and time() < limite:
-                    return redirect(url_for('pages_bp.page_visualizar_compartilhado', codigo=codigo))
-                return redirect(url_for('pages_bp.home'))
+                destino = (url_for('pages_bp.page_visualizar_compartilhado', codigo=codigo)
+                           if codigo_valido(codigo) and time() < limite else url_for('pages_bp.home'))
+                if resposta_json:
+                    # Somente identidade confirmada e destino interno; nunca devolver senha ou tokens.
+                    return jsonify(ok=True, usuario_id=str(user.id), email=user.email, destino=destino)
+                return redirect(destino)
+            if resposta_json:
+                return jsonify(ok=False, error='Não foi possível iniciar a sessão. Verifique seu e-mail.'), 401
             flash('Não foi possível iniciar a sessão. Verifique seu e-mail.', 'error')
             
         except Exception:
+            if resposta_json:
+                return jsonify(ok=False, error='Não foi possível entrar. Confira os dados e tente novamente.'), 401
             flash("Não foi possível entrar. Confira os dados e tente novamente.", "error")
             
     return render_template('login.html')

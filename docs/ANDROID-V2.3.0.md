@@ -1,5 +1,5 @@
-# ClasseApp Android — v2.3.2: interface unificada
-Atualize a instalação existente usando o APK assinado pelo mesmo JKS (versionCode 20303). Não é necessário SQL nem alteração de Secrets.
+# ClasseApp Android — v2.3.3: interface compartilhada e login integrado
+Atualize a instalação existente usando o APK assinado pelo mesmo JKS (versionCode 20304). Não é necessário SQL nem alteração de Secrets.
 
 ## O que mudou
 - v2.3.2: navegação por seção e contexto fixo da turma. Abra a turma e alterne entre Alunos, Frequência, Notas, Diário e Estatísticas; os seletores desses módulos respeitam a turma escolhida. Volte para Turmas ou use o menu principal para acessar todas as turmas. Consulte as disciplinas das turmas baixadas; o cadastro e a edição de disciplinas continuam online.
@@ -24,3 +24,11 @@ Atualize a instalação existente usando o APK assinado pelo mesmo JKS (versionC
 - Frequência, notas parciais, diário, pendências e troca de ano.
 - Reconexão, comparação e envio confirmado. Teste também a abertura com servidor indisponível.
 - No próximo estágio, integração de arquivos com Android (exportações, backup/importação) e ampliação dos módulos que ainda exigem servidor. A interface não é uma reprodução integral de todas as páginas autenticadas.
+
+## v2.3.3
+
+Dentro do APK, sair e entrar novamente com a senha da conta online também prepara/desbloqueia o cofre local, sem senha adicional quando a sessão temporária ainda está válida. Se existir um cofre com senha antiga diferente, use Configurações para migrar sem perda de dados. O prazo zero não permite reuso entre páginas.
+
+Na barra Android, selecione Offline. Se houver uma sessão de cofre válida e cópia, a interface real de Turmas abre automaticamente; caso contrário, faça a autenticação local. Alunos permite editar existentes; Disciplinas mostra as vinculadas à cópia. Gerenciar abre a área acadêmica já existente, com retorno à interface principal. Não há sincronização automática.
+
+Build local: instalar Python 3 e Jinja2 (`python3 -m pip install Jinja2==3.1.6`) antes do Gradle. O workflow já instala a dependência. Não é necessário mudar SQL ou Secrets.

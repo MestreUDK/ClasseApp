@@ -20,7 +20,7 @@
             {% endif %}
         {% endwith %}
 
-        <form method="POST">
+        <form method="POST" id="classeapp-login-form">
             <input type="hidden" name="_classeapp_csrf" value="{{ classeapp_csrf() }}">
             <label for="auth-email">Email:</label>
             <input id="auth-email" type="email" name="email" autocomplete="email" required>
@@ -34,6 +34,10 @@
                     </svg>
                 </button>
             </div>
+            <label id="login-local-opcao" hidden style="align-items:center;gap:8px">
+                <input type="checkbox" id="login-local-ativar" style="width:auto"> Preparar acesso offline neste dispositivo
+            </label>
+            <p id="login-status" role="status" aria-live="polite"></p>
             <button type="submit">Entrar</button>
         </form>
 
@@ -51,6 +55,10 @@
             <small>Ambiente de teste com dados fictícios, sem acessar informações reais.</small>
         </div>
     </main>
-    <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/db.js', v=app_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/vault.js', v=app_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/offline_access.js', v=app_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/auth.js', v=app_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/login_integrado.js', v=app_version) }}" defer></script>
 </body>
 </html>

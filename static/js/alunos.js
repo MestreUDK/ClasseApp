@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lista: document.getElementById('lista-alunos')
     };
 
+    if(window.ClasseLocal) resetFormulario();
     // Bind de eventos
     carregarAlunos();
     els.form.addEventListener('submit', handleFormSubmit);
@@ -113,7 +114,8 @@ function renderizarLista(alunos) {
         excluir.className = 'delete';
         excluir.textContent = 'Excluir';
         excluir.addEventListener('click', () => window.handleDelete(aluno.id));
-        botoes.append(editar, excluir);
+        botoes.append(editar);
+        if(!window.ClasseLocal)botoes.append(excluir);
         div.append(conteudo, botoes);
         els.lista.append(div);
     });
@@ -146,6 +148,7 @@ window.prepararEdicao = function(aluno) {
 
     els.tituloForm.textContent = `Editando: ${aluno.nome_completo}`;
     els.tituloForm.style.color = '#e0a800';
+    els.btnSalvar.disabled=false;
     els.btnSalvar.textContent = 'Atualizar Aluno';
     els.btnSalvar.style.backgroundColor = '#ffc107';
     els.btnSalvar.style.color = '#000';
@@ -161,7 +164,8 @@ function resetFormulario() {
     els.form.reset();
     els.id.value = '';
 
-    els.tituloForm.textContent = 'Cadastrar Novo Aluno';
+    els.tituloForm.textContent = window.ClasseLocal?'Editar aluno da cópia':'Cadastrar Novo Aluno';
+    els.btnSalvar.disabled=Boolean(window.ClasseLocal);
     els.tituloForm.style.color = '#333';
     els.btnSalvar.textContent = 'Salvar Aluno';
     els.btnSalvar.style.backgroundColor = '#007bff';
@@ -204,8 +208,9 @@ async function handleFormSubmit(event) {
             throw new Error(erro.error || 'Erro ao processar');
         }
 
-        mostrarSucesso(editMode ? 'Aluno atualizado!' : 'Aluno cadastrado!');
+        const mensagem=window.ClasseLocal?'Alteração local salva; sincronização pendente.':editMode ? 'Aluno atualizado!' : 'Aluno cadastrado!';
         resetFormulario();
+        mostrarSucesso(mensagem);
         carregarAlunos();
 
     } catch (error) {

@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lista: document.getElementById('lista-disciplinas')
     };
 
+    if(window.ClasseLocal)els.form.closest(".card-form").style.display="none";
     carregarDisciplinas();
 
     els.form.addEventListener('submit', handleSubmit);
@@ -109,6 +110,7 @@ function renderizarDisciplinas(disciplinas) {
 
         div.querySelector('.btn-editar-disciplina').addEventListener('click', () => prepararEdicaoDisciplina(disciplina));
         div.querySelector('.btn-excluir-disciplina').addEventListener('click', () => excluirDisciplina(disciplina.id));
+        if(window.ClasseLocal)div.querySelector('.disciplina-acoes').remove();
         els.lista.appendChild(div);
     });
 }

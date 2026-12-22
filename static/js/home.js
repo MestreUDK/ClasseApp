@@ -6,7 +6,12 @@ let versaoStats = 0;
 const el = id => document.getElementById(id);
 
 document.addEventListener('DOMContentLoaded', () => {
-    anoAtual = Number(el('filtros-ano').dataset.anoAtual);
+    anoAtual = window.ClasseLocal ? new Date().getFullYear() : Number(el('filtros-ano').dataset.anoAtual);
+    if(window.ClasseLocal) {
+        el('form-turma').closest('.card-form').style.display='none';
+        el('filtro-ano').value='todos';
+        el('filtro-situacao').value='todas';
+    }
     el('filtro-ano').addEventListener('change', () => {
         const ano = el('filtro-ano').value;
         if (ano !== 'todos') el('ano_letivo').value = ano;
@@ -42,7 +47,7 @@ async function carregarStats() {
         if (versao !== versaoStats) return;
         el('total-alunos').textContent = stats.total_alunos;
         el('total-turmas').textContent = stats.total_turmas;
-        el('media-freq').textContent = `${stats.media_presenca}%`;
+        el('media-freq').textContent = stats.media_presenca==='—' ? '—' : `${stats.media_presenca}%`;
     } catch (err) {
         if (versao !== versaoStats) return;
         for (const id of ['total-alunos','total-turmas','media-freq']) el(id).textContent = '—';
@@ -98,7 +103,8 @@ function renderizarTurmas() {
         info.append(h,p,tag);
         const acoes = document.createElement('div'); acoes.className = 'botoes-acao';
         const id = encodeURIComponent(t.id);
-        acoes.append(link('Gerenciar', `/turma/${id}`, 'botao-gerenciar'), link('Editar', `/turma/editar/${id}`, 'botao-edit'),
+        if(window.ClasseLocal) acoes.append(link('Gerenciar', `/turma/${id}`, 'botao-gerenciar'));
+        else acoes.append(link('Gerenciar', `/turma/${id}`, 'botao-gerenciar'), link('Editar', `/turma/editar/${id}`, 'botao-edit'),
             botao(t.arquivada ? 'Reativar' : 'Arquivar', 'botao-edit', () => alterarArquivo(t)),
             botao('Duplicar', 'botao-edit', () => abrirDuplicacao(t)),
             botao('Excluir', 'botao-delete', () => excluirTurma(t)));

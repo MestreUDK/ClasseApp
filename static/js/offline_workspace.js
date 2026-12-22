@@ -377,7 +377,19 @@
             search.value='';situacaoFiltro.value='todas';
         }
         account = usuarioId;
-        try { await reload(); }
+        try {
+            await reload();
+            if(!snapshot || !location.pathname.startsWith('/__classeapp_apk__/')) return;
+            const localHome=get('offline-interface-site');
+            if(localHome) localHome.hidden=window.ClasseOfflineAccess.prazo(usuarioId)===0;
+            const params=new URLSearchParams(location.search);
+            const next=params.get('view');
+            const turma=params.get('turma');
+            if(next && Object.hasOwn(titles,next) &&
+                (!turma || snapshot.turmas.some(t=>String(t.id)===turma))) enterView(next,turma||null);
+            else if(!params.has('workspace') && window.ClasseOfflineAccess.prazo(usuarioId)>0)
+                location.replace('/__classeapp_apk__/web/turmas');
+        }
         catch (error) {
             console.error(error);
             showError('Não foi possível abrir o banco local neste navegador. Nenhum dado foi alterado.');

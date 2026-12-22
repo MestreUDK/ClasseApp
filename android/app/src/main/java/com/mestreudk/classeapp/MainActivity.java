@@ -28,6 +28,9 @@ public final class MainActivity extends Activity {
         "/static/js/db.js", "/static/js/vault.js", "/static/js/offline_frequencia.js",
         "/static/js/offline_access.js", "/static/js/frequencia.js", "/static/js/offline_workspace.js",
         "/static/js/offline_contexto.js", "/static/js/offline_academico.js", "/static/js/offline_relatorios.js",
+        "/static/aparencia.css", "/static/controles.css", "/static/js/aparencia.js",
+        "/static/js/local_adapter.js", "/static/js/home.js", "/static/js/alunos.js",
+        "/static/js/data_aniversario.js", "/static/js/disciplinas.js",
         "/static/offline_aparencia.css", "/static/js/offline_aparencia.js"));
     private WebView web;
     private TextView mode;
@@ -39,6 +42,12 @@ public final class MainActivity extends Activity {
             && (u.getPort()==-1 || u.getPort()==443) && u.getUserInfo()==null;
     }
     private boolean localPath(String p) { return LOCAL.equals(p) || "/offline".equals(p); }
+    private String localPage(String p) {
+        if ((PREFIX + "/web/turmas").equals(p)) return "offline/web/turmas.html";
+        if ((PREFIX + "/web/alunos").equals(p)) return "offline/web/alunos.html";
+        if ((PREFIX + "/web/disciplinas").equals(p)) return "offline/web/disciplinas.html";
+        return null;
+    }
     private boolean connected() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         if (cm == null) return false;
@@ -80,14 +89,15 @@ public final class MainActivity extends Activity {
             String p = u.getPath();
             boolean shell = LOCAL.equals(p);
             String asset = p != null && p.startsWith(PREFIX) ? p.substring(PREFIX.length()) : "";
-            if (shell || CORE.contains(asset)) {
+            String page = offline ? localPage(p) : null;
+            if (shell || page != null || CORE.contains(asset)) {
                 try {
-                    String file = shell ? "offline/offline.html" : "offline" + asset;
-                    String mime = shell ? "text/html" : asset.endsWith(".js") ? "application/javascript" : "text/css";
+                    String file = shell ? "offline/offline.html" : page != null ? page : "offline" + asset;
+                    String mime = (shell || page != null) ? "text/html" : asset.endsWith(".js") ? "application/javascript" : "text/css";
                     java.util.Map<String,String> headers = new java.util.HashMap<>();
                     headers.put("Cache-Control", "no-store");
                     headers.put("X-Content-Type-Options", "nosniff");
-                    if (shell) headers.put("Content-Security-Policy",
+                    if (shell || page != null) headers.put("Content-Security-Policy",
                         "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
                     return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open(file));
                 } catch (IOException e) { return unavailable(); }
@@ -129,7 +139,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " ClasseAppAndroid/2.3.3");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -146,6 +156,7 @@ public final class MainActivity extends Activity {
                 Uri u = req.getUrl();
                 if (!req.isForMainFrame()) return offline || !trusted(u);
                 if (trusted(u)) {
+                    if (offline && (LOCAL.equals(u.getPath()) || localPage(u.getPath()) != null)) return false;
                     if (localPath(u.getPath())) {
                         preferences.edit().putBoolean("prefer_local", true).apply();
                         open(true); return true;
@@ -196,6 +207,11 @@ public final class MainActivity extends Activity {
     private void closeActivity() { super.onBackPressed(); }
     @Override public void onBackPressed() {
         String current=web.getUrl();
+        if (offline && current!=null && localPage(Uri.parse(current).getPath()) != null) {
+            if (!(PREFIX+"/web/turmas").equals(Uri.parse(current).getPath())) web.loadUrl(ORIGIN+PREFIX+"/web/turmas");
+            else closeActivity();
+            return;
+        }
         if (offline && current!=null && trusted(Uri.parse(current)) && LOCAL.equals(Uri.parse(current).getPath())) {
             web.evaluateJavascript("!!(window.ClasseOfflineWorkspace && window.ClasseOfflineWorkspace.voltar())", result -> {
                 if (offline && current.equals(web.getUrl()) && !"true".equals(result)) closeActivity();
@@ -205,7 +221,7 @@ public final class MainActivity extends Activity {
         if (!offline && web.canGoBack()) {
             WebBackForwardList history = web.copyBackForwardList();
             int previous = history.getCurrentIndex()-1;
-            if(previous >= 0 && localPath(Uri.parse(history.getItemAtIndex(previous).getUrl()).getPath())) {
+            if(previous >= 0 && (localPath(Uri.parse(history.getItemAtIndex(previous).getUrl()).getPath()) || localPage(Uri.parse(history.getItemAtIndex(previous).getUrl()).getPath()) != null)) {
                 open(true); return;
             }
             web.goBack();

@@ -6,7 +6,7 @@
 
 Aplicação web responsiva, com recursos offline e compartilhamento controlado, voltada à rotina de professores.
 
-**Versão:** `2.3.2` · **Idioma:** Português (Brasil) · **Licença:** MIT
+**Versão:** `2.3.3` · **Idioma:** Português (Brasil) · **Licença:** MIT
 
 </div>
 
@@ -304,10 +304,17 @@ Nenhuma migração SQL. Recarregue online para atualizar o PWA. A versão Androi
 ainda não foi criada; não apague o armazenamento dos navegadores existentes.
 
 
-### ClasseApp Android (v2.3.2)
+### ClasseApp Android (v2.3.3)
 
-O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.2 (versionCode Android 20303). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android — guia de uso](docs/ANDROID-V2.3.0.md).
+O projeto Android utiliza WebView própria, com shell offline empacotado e origem HTTPS compartilhada entre os modos online e offline dentro do aplicativo. A versão Web e Android é 2.3.3 (versionCode Android 20304). A primeira configuração exige internet, login e download da cópia offline dentro do APK. O armazenamento do Chrome não é importado automaticamente. Compile pelo workflow manual existente com os mesmos Secrets. Consulte [Android — guia de uso](docs/ANDROID-V2.3.0.md).
 
 Na v2.3.1, o shell Android utiliza caminhos exclusivos da versão empacotada, restaura o modo escolhido e pré-seleciona a última conta local desbloqueada. Tema e cor seguem as preferências da conta. A sincronização continua manual. A integração de exportações e importações com o Android será validada em etapa posterior.
 
 Na v2.3.2, o painel offline tem menu principal por seção, visão geral da cópia, atalhos de turma com alunos, frequência, notas, diário e estatísticas no mesmo contexto, busca por nome/matrícula/descrição/disciplina e consulta das disciplinas vinculadas às turmas baixadas. O cadastro de turmas, alunos, disciplinas e a alteração de vínculos continuam online. Não há mudança de banco ou sincronização.
+
+### Novidades da v2.3.3 — Android | interface compartilhada e login integrado
+
+- Login confirmado pelo servidor também desbloqueia o cofre existente com a mesma senha ou prepara um novo cofre no APK (opcional no navegador). Nenhuma senha é gravada. O prazo de desbloqueio configurado continua válido.
+- Turmas, Alunos e Disciplinas são renderizados a partir dos templates e estilos reais do site durante o build Android. A camada local usa somente a cópia criptografada, sem acesso à rede e sem enviar alterações automaticamente.
+- A área acadêmica anterior continua disponível: frequência, notas, diário e relatórios. Cadastros, compartilhamento e outras operações exclusivamente online não foram migrados nesta versão.
+- Primeiro login e download da cópia exigem internet; depois, o uso local não depende da disponibilidade da Discloud. Ao expirar o cofre, bloquear ou reiniciar sem sessão, use a senha da conta novamente.

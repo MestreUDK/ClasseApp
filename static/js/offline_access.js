@@ -202,6 +202,20 @@
         gravarSessao(usuarioId, material, perfil);
         return true;
     }
+    // Chamado somente depois de uma autenticação online confirmada.
+    // Não troca o segredo de um cofre existente nem apaga dados se a senha divergir.
+    async function entrarComLogin(usuarioId, identificacao, senha, preparar) {
+        exigirCriptografia();
+        if(!valido(usuarioId))throw new Error('Identificação da conta inválida.');
+        const perfil=await obterAcessoOffline(usuarioId);
+        if(perfil) {
+            if(!await verificar(usuarioId,senha)) return 'senha_anterior';
+            return prazo(usuarioId)===0?'prazo_zero':'liberado';
+        }
+        if(!preparar)return 'nao_configurado';
+        await configurar(usuarioId,identificacao,senha);
+        return prazo(usuarioId)===0?'prazo_zero':'liberado';
+    }
     function obterChave(usuarioId) { return chaveNaMemoria(usuarioId); }
     async function solicitarDesbloqueio(usuarioId) {
         const memorizada = obterChave(usuarioId);
@@ -232,6 +246,12 @@
         desbloqueiosEmCurso.set(usuarioId,promessa);
         try {return await promessa;} finally {desbloqueiosEmCurso.delete(usuarioId);}
     }
+    async function restaurarAcessoLocal(usuarioId) {
+        if(!valido(usuarioId)) return false;
+        if(!obterChave(usuarioId) && !await restaurarSessao(usuarioId)) return false;
+        desbloqueado=usuarioId;
+        return estaDesbloqueado(usuarioId);
+    }
     function usuarioDesbloqueado(){return desbloqueado && obterChave(desbloqueado) ? desbloqueado : null;}
     function estaDesbloqueado(usuarioId) {
         return Boolean(desbloqueado && desbloqueado === usuarioId && obterChave(usuarioId));
@@ -249,7 +269,7 @@
             document.getElementById('offline-desbloqueio-status').textContent = 'Acesso bloqueado.';
         }
     }
-    window.ClasseOfflineAccess = {configurar, verificar, estaDesbloqueado, bloquear,
+    window.ClasseOfflineAccess = {configurar, verificar, entrarComLogin, restaurarAcessoLocal, estaDesbloqueado, bloquear,
         obterChave, solicitarDesbloqueio, usuarioDesbloqueado, definirPrazo, prazo};
     // Bloqueio por tempo absoluto, mesmo que o usuário deixe a aba aberta.
     setInterval(() => {
@@ -448,7 +468,7 @@
             }
             desbloqueado = usuarioId;
             // Identificador local, não uma credencial; só gravar após desbloqueio válido.
-            try { localStorage.setItem(ULTIMA_CONTA, usuarioId); } catch (_) {}
+            try { localStorage.setItem(ULTIMA_CONTA, usuarioId); sessionStorage.setItem("classeapp:offline:conta-aba",usuarioId); } catch (_) {}
             gate.hidden = true;
             document.dispatchEvent(new CustomEvent('classeapp:offline:desbloqueado',
                 {detail: {usuarioId}}));
