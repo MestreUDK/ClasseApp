@@ -47,3 +47,43 @@ body {background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe U
     .app .toolbar {gap:5px}
     .app .toolbar button {padding:9px 6px;font-size:.9rem}
 }
+
+/* Workspace: menu consistente com o site, contexto da turma separado das páginas gerais. */
+.app .workspace-layout {display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:start}
+.app .workspace-nav {display:grid;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;position:sticky;top:12px}
+.app .workspace-nav button,.app .context-nav button,.app .workspace-actions button,.app .context-back {
+    font:inherit;font-size:.9rem;font-weight:600;min-width:0;min-height:44px;border:1px solid transparent;border-radius:8px;
+    background:transparent;color:var(--fg);padding:9px 12px;cursor:pointer
+}
+.app .workspace-nav button {text-align:left;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.app .workspace-nav button[aria-pressed=true],.app .context-nav button[aria-pressed=true] {background:var(--solid);color:#fff}
+.app .workspace-nav button:hover:not([aria-pressed=true]),.app .context-nav button:hover:not([aria-pressed=true]) {background:var(--panel2)}
+.app .workspace-content {min-width:0}
+.app .workspace-top {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.app .workspace-actions {display:flex;gap:6px}
+.app .workspace-actions button {border-color:var(--line);background:var(--panel)}
+.app .local-status {color:var(--muted);font-size:.85rem;margin:0}
+.app .nav-count {min-width:1.4em;text-align:center;font-size:.75rem;border-radius:100px;background:var(--panel2);color:var(--fg);padding:2px 6px}
+.app .workspace-panel {margin-top:12px;padding:16px}
+.app .workspace-panel .filters {margin-bottom:14px}
+.app .context-nav {display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
+.app .context-nav button {flex:1;border-color:var(--line);white-space:normal}
+.app .context-back {color:var(--accent);padding-left:0}
+.app #offline-turma-contexto h1 {font-size:1.4rem}
+.app .item .card-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.app .item .card-actions button {margin-top:0;flex:1 1 auto}
+.app .item .card-actions .primary-action {background:var(--solid);color:#fff;border-color:var(--solid)}
+.app .item .item-tag {display:inline-block;font-size:.78rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);margin:2px 5px 2px 0}
+.app #offline-info {font-size:.85rem;overflow-wrap:anywhere}
+.app .item .item-description {white-space:pre-wrap;overflow-wrap:anywhere}
+.app .workspace-panel .items {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+@media(max-width:760px) {
+    .app .workspace-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+    .app .workspace-nav {position:static;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px}
+    .app .workspace-nav button {justify-content:center;text-align:center;display:flex;flex-wrap:wrap;padding:6px 2px;font-size:.78rem;gap:2px}
+    .app .workspace-panel {padding:12px}
+    .app .context-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .app .context-nav button {font-size:.8rem;padding:6px 3px}
+    .app .workspace-top {gap:6px}
+    .app .workspace-actions button {padding:6px 10px}
+}

@@ -1,7 +1,7 @@
 // Somente o shell público offline e seus recursos estáticos essenciais.
 // As páginas autenticadas e as APIs não passam pelo cache.
-const APP_VERSION = '2.3.1';
-const CACHE_NAME = 'classeapp-static-v2-3-1';
+const APP_VERSION = '2.3.2';
+const CACHE_NAME = 'classeapp-static-v2-3-2';
 const OFFLINE_PAGE = '/offline';
 const CORE_FILES = [
     OFFLINE_PAGE,
@@ -14,6 +14,7 @@ const CORE_FILES = [
     '/static/js/offline_access.js',
     '/static/js/frequencia.js',
     '/static/js/offline_workspace.js',
+    '/static/js/offline_contexto.js',
     '/static/js/offline_academico.js',
     '/static/js/offline_relatorios.js',
     '/static/offline_aparencia.css',
