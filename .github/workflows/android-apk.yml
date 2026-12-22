@@ -45,6 +45,13 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preparar renderização das páginas locais
+        run: python -m pip install Jinja2==3.1.6
+
       - name: Compilar APK release (sem chaves de assinatura)
         run: gradle --no-daemon --project-dir android :app:assembleRelease
 
@@ -79,21 +86,21 @@ jobs:
             --ks-pass env:CLASSEAPP_KEYSTORE_PASSWORD \
             --key-pass env:CLASSEAPP_KEY_PASSWORD \
             --v4-signing-enabled false \
-            --out android-dist/ClasseApp-v2.3.2.apk "$temp_dir/aligned.apk"
+            --out android-dist/ClasseApp-v2.3.3.apk "$temp_dir/aligned.apk"
           unset CLASSEAPP_KEYSTORE_PASSWORD CLASSEAPP_KEY_PASSWORD CLASSEAPP_KEY_ALIAS
 
-          "$tools_dir/apksigner" verify --verbose --print-certs android-dist/ClasseApp-v2.3.2.apk > "$temp_dir/certificado.txt"
-          "$tools_dir/zipalign" -c -P 16 4 android-dist/ClasseApp-v2.3.2.apk
+          "$tools_dir/apksigner" verify --verbose --print-certs android-dist/ClasseApp-v2.3.3.apk > "$temp_dir/certificado.txt"
+          "$tools_dir/zipalign" -c -P 16 4 android-dist/ClasseApp-v2.3.3.apk
           python3 android/tools/generate_assetlinks.py "$temp_dir/certificado.txt" android-dist/assetlinks.json
-          (cd android-dist && sha256sum ClasseApp-v2.3.2.apk > ClasseApp-v2.3.2.apk.sha256)
+          (cd android-dist && sha256sum ClasseApp-v2.3.3.apk > ClasseApp-v2.3.3.apk.sha256)
 
       - name: Disponibilizar APK e associação pública
         uses: actions/upload-artifact@v4
         with:
-          name: ClasseApp-Android-v2.3.2
+          name: ClasseApp-Android-v2.3.3
           path: |
-            android-dist/ClasseApp-v2.3.2.apk
-            android-dist/ClasseApp-v2.3.2.apk.sha256
+            android-dist/ClasseApp-v2.3.3.apk
+            android-dist/ClasseApp-v2.3.3.apk.sha256
             android-dist/assetlinks.json
           if-no-files-found: error
           retention-days: 30
